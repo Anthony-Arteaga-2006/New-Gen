@@ -151,3 +151,30 @@ INSERT INTO `citas` (`Id`, `PacienteId`, `MedicoId`, `FechaHora`, `Motivo`, `Est
 (18, 8,  9,  '2026-11-08 15:00:00', 'Revisión auditiva',     'Cancelada', '2026-11-08 11:00:00', 'Mejoría de síntomas'),
 (19, 9,  10, '2026-11-09 09:45:00', 'Control hormonal',      'Cancelada', '2026-11-08 20:10:00', 'Imprevisto familiar'),
 (20, 10, 1,  '2026-11-10 11:30:00', 'Electrocardiograma',    'Cancelada', '2026-11-09 14:45:00', 'Cambio de especialista');
+
+-- Login --
+CREATE TABLE `Usuarios` (
+    `Id` INT NOT NULL AUTO_INCREMENT,
+    `Username` VARCHAR(50) NOT NULL,
+    `PasswordHash` VARCHAR(255) NOT NULL,
+    `Rol` ENUM('Admin', 'Medico', 'Paciente') NOT NULL,
+    `MedicoId` INT NULL,
+    `PacienteId` INT NULL,
+    `Activo` TINYINT(1) NOT NULL DEFAULT 1,
+    PRIMARY KEY (`Id`),
+    UNIQUE KEY `UQ_Usuarios_Username` (`Username`),
+    CONSTRAINT `FK_Usuarios_Medicos` FOREIGN KEY (`MedicoId`) REFERENCES `Medicos` (`Id`) ON DELETE CASCADE,
+    CONSTRAINT `FK_Usuarios_Pacientes` FOREIGN KEY (`PacienteId`) REFERENCES `Pacientes` (`Id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 1. Administrador: usuario 'anto', contraseña '2006'
+INSERT INTO `Usuarios` (`Username`, `PasswordHash`, `Rol`, `MedicoId`, `PacienteId`)
+VALUES ('anto', '2006', 'Admin', NULL, NULL);
+
+-- 2. Médico (vinculado al Médico con Id = 1): usuario 'dr_carlos', contraseña 'med2026'
+INSERT INTO `Usuarios` (`Username`, `PasswordHash`, `Rol`, `MedicoId`, `PacienteId`)
+VALUES ('dr_carlos', 'med2026', 'Medico', 1, NULL);
+
+-- 3. Paciente (vinculado al Paciente con Id = 1): usuario 'pac_ana', contraseña 'pac2026'
+INSERT INTO `Usuarios` (`Username`, `PasswordHash`, `Rol`, `MedicoId`, `PacienteId`)
+VALUES ('pac_ana', 'pac2026', 'Paciente', NULL, 1);

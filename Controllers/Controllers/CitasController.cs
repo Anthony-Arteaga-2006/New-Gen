@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -6,6 +7,7 @@ using CitasMedicas.Models;
 
 namespace CitasMedicas.Controllers
 {
+    [Authorize]
     public class CitasController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -15,15 +17,33 @@ namespace CitasMedicas.Controllers
             _context = context;
         }
 
-        // Vista 1: CITAS ACTIVAS (Listar, Agendar, Actualizar y Cancelar)
-        public async Task<IActionResult> Activas()
+        // Vista unificada con filtro: Activas, Canceladas, Todas
+        public async Task<IActionResult> Index(string filtro = "Activas")
         {
-            var activas = await _context.Citas
+            var query = _context.Citas
                 .Include(c => c.Paciente)
                 .Include(c => c.Medico)
-                .Where(c => c.Estado == EstadoCita.Activa)
-                .OrderBy(c => c.FechaHora)
-                .ToListAsync();
+                .AsQueryable();
+
+            // Filtrado automático según rol
+            if (User.IsInRole("Medico") && int.TryParse(User.FindFirst("MedicoId")?.Value, out int medicoId))
+            {
+                query = query.Where(c => c.MedicoId == medicoId);
+            }
+            else if (User.IsInRole("Paciente") && int.TryParse(User.FindFirst("PacienteId")?.Value, out int pacienteId))
+            {
+                query = query.Where(c => c.PacienteId == pacienteId);
+            }
+
+            // Filtrado por estado solicitado
+            if (filtro == "Activas")
+                query = query.Where(c => c.Estado == EstadoCita.Activa).OrderBy(c => c.FechaHora);
+            else if (filtro == "Canceladas")
+                query = query.Where(c => c.Estado == EstadoCita.Cancelada).OrderByDescending(c => c.FechaCancelacion);
+            else
+                query = query.OrderByDescending(c => c.FechaHora);
+
+            ViewBag.FiltroActual = filtro;
 
             var pacientes = await _context.Pacientes
                 .Select(p => new { p.Id, Texto = p.Nombres + " " + p.Apellidos + " (CI: " + p.CI + ")" })
@@ -36,31 +56,23 @@ namespace CitasMedicas.Controllers
             ViewBag.Pacientes = new SelectList(pacientes, "Id", "Texto");
             ViewBag.Medicos = new SelectList(medicos, "Id", "Texto");
 
-            return View("~/Views/Home/CitasActivas.cshtml", activas);
-        }
+            if (User.IsInRole("Admin"))
+            {
+                ViewBag.Historial = await _context.Historial
+                    .Include(h => h.Cita).ThenInclude(c => c!.Paciente)
+                    .OrderByDescending(h => h.FechaRegistro)
+                    .ToListAsync();
+            }
 
-        // Vista 2: CITAS CANCELADAS + Historial de Auditoría
-        public async Task<IActionResult> Canceladas()
-        {
-            var canceladas = await _context.Citas
-                .Include(c => c.Paciente)
-                .Include(c => c.Medico)
-                .Where(c => c.Estado == EstadoCita.Cancelada)
-                .OrderByDescending(c => c.FechaCancelacion)
-                .ToListAsync();
-
-            ViewBag.Historial = await _context.Historial
-                .Include(h => h.Cita)
-                    .ThenInclude(c => c!.Paciente)
-                .OrderByDescending(h => h.FechaRegistro)
-                .ToListAsync();
-
-            return View("~/Views/Home/CitasCanceladas.cshtml", canceladas);
+            return View("~/Views/Home/Citas.cshtml", await query.ToListAsync());
         }
 
         [HttpPost]
         public async Task<IActionResult> Create(int PacienteId, int MedicoId, DateTime FechaHora, string Motivo)
         {
+            if (User.IsInRole("Paciente") && int.TryParse(User.FindFirst("PacienteId")?.Value, out int pId))
+                PacienteId = pId;
+
             if (PacienteId > 0 && MedicoId > 0 && !string.IsNullOrWhiteSpace(Motivo))
             {
                 var nuevaCita = new Cita
@@ -73,9 +85,9 @@ namespace CitasMedicas.Controllers
                 };
 
                 _context.Citas.Add(nuevaCita);
-                await _context.SaveChangesAsync(); // Dispara tr_auditoria_nueva_cita
+                await _context.SaveChangesAsync();
             }
-            return RedirectToAction(nameof(Activas));
+            return RedirectToAction(nameof(Index), new { filtro = "Activas" });
         }
 
         [HttpPost]
@@ -86,12 +98,11 @@ namespace CitasMedicas.Controllers
             {
                 cita.FechaHora = FechaHora;
                 if (!string.IsNullOrWhiteSpace(Motivo))
-                {
                     cita.Motivo = Motivo.Trim();
-                }
+
                 await _context.SaveChangesAsync();
             }
-            return RedirectToAction(nameof(Activas));
+            return RedirectToAction(nameof(Index), new { filtro = "Activas" });
         }
 
         [HttpPost]
@@ -104,11 +115,10 @@ namespace CitasMedicas.Controllers
                     ? "Cancelada por el usuario"
                     : motivoCancelacion.Trim();
 
-                // Ejecuta el Procedimiento Almacenado en MySQL
                 await _context.Database.ExecuteSqlRawAsync(
                     "CALL sp_CancelarCita({0}, {1})", id, motivo);
             }
-            return RedirectToAction(nameof(Activas));
+            return RedirectToAction(nameof(Index), new { filtro = "Canceladas" });
         }
     }
 }

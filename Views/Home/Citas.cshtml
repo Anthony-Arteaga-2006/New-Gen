@@ -1,0 +1,239 @@
+@model IEnumerable<CitasMedicas.Models.Cita>
+
+@{
+    ViewData["Title"] = "Gestión de Citas";
+    string filtro = ViewBag.FiltroActual ?? "Activas";
+    var historial = ViewBag.Historial as IEnumerable<CitasMedicas.Models.Historial> ?? Enumerable.Empty<CitasMedicas.Models.Historial>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>📅 Gestión de Citas</h2>
+
+    <div class="btn-group" role="group">
+        <a asp-action="Index" asp-route-filtro="Activas"
+           class="btn @(filtro == "Activas" ? "btn-primary" : "btn-outline-primary")">🟢 Citas Activas</a>
+        <a asp-action="Index" asp-route-filtro="Canceladas"
+           class="btn @(filtro == "Canceladas" ? "btn-danger" : "btn-outline-danger")">🚫 Citas Canceladas</a>
+        <a asp-action="Index" asp-route-filtro="Todas"
+           class="btn @(filtro == "Todas" ? "btn-dark" : "btn-outline-dark")">📋 Todas las Citas</a>
+    </div>
+</div>
+
+<ul class="nav nav-tabs" id="citasTab" role="tablist">
+    <li class="nav-item">
+        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#listado-citas" type="button">
+            📋 Listado (@filtro)
+        </button>
+    </li>
+    @if (!User.IsInRole("Medico"))
+    {
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#agregar-cita" type="button">➕ Agendar Cita</button>
+        </li>
+    }
+    <li class="nav-item">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#actualizar-cita" type="button">✏️ Reprogramar</button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#cancelar-cita" type="button">🚫 Cancelar Cita</button>
+    </li>
+</ul>
+
+<div class="tab-content border border-top-0 p-4 bg-white rounded-bottom shadow-sm">
+
+    <!-- 1. LISTADO UNIFICADO CON FILTRO -->
+    <div class="tab-pane fade show active" id="listado-citas">
+        <table class="table table-striped table-hover align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>Estado</th>
+                    <th>Paciente</th>
+                    <th>Médico</th>
+                    <th>Fecha Programada</th>
+                    @if (filtro == "Activas")
+                    {
+                        <th>Motivo</th>
+                    }
+                    else
+                    {
+                        <th>Fecha Cancelación</th>
+                        <th>Motivo / Detalle</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model != null && Model.Any())
+                {
+                    @foreach (var cita in Model)
+                    {
+                        <tr>
+                            <td>@cita.Id</td>
+                            <td>
+                                @if (cita.Estado == CitasMedicas.Models.EstadoCita.Activa)
+                                {
+                                    <span class="badge bg-success">@cita.Estado</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">@cita.Estado</span>
+                                }
+                            </td>
+                            <td>
+                                @cita.Paciente?.NombreCompleto
+                                @if (User.IsInRole("Medico"))
+                                {
+                                    <small class="text-muted d-block">📍 @cita.Paciente?.Direccion | 📞 @cita.Paciente?.Telefono</small>
+                                }
+                            </td>
+                            <td>@cita.Medico?.NombreCompleto <small class="text-muted">(@cita.Medico?.Especialidad)</small></td>
+                            <td>@cita.FechaHora.ToString("dd/MM/yyyy HH:mm")</td>
+
+                            @if (filtro == "Activas")
+                            {
+                                <td>@cita.Motivo</td>
+                            }
+                            else
+                            {
+                                <td>
+                                    @(cita.FechaCancelacion.HasValue ? cita.FechaCancelacion.Value.ToString("dd/MM/yyyy HH:mm") : "-")
+                                </td>
+                                <td>
+                                    @if (cita.Estado == CitasMedicas.Models.EstadoCita.Cancelada)
+                                    {
+                                        <strong>@cita.MotivoCancelacion</strong>
+                                        <small class="text-muted d-block">(Motivo original: @cita.Motivo)</small>
+                                    }
+                                    else
+                                    {
+                                        <span>@cita.Motivo</span>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted">No hay citas registradas para este filtro.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <!-- HISTORIAL DE MOVIMIENTOS (Visible para el Admin en Canceladas o Todas) -->
+        @if (User.IsInRole("Admin") && filtro != "Activas")
+        {
+            <hr class="my-4" />
+            <h4 class="mb-3">📜 Historial de Movimientos</h4>
+            <table class="table table-sm table-bordered table-hover bg-white">
+                <thead class="table-secondary">
+                    <tr>
+                        <th>Cita ID</th>
+                        <th>Paciente</th>
+                        <th>Acción</th>
+                        <th>Detalle</th>
+                        <th>Fecha</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (historial.Any())
+                    {
+                        @foreach (var h in historial)
+                        {
+                            <tr>
+                                <td>#@h.CitaId</td>
+                                <td>@h.Cita?.Paciente?.NombreCompleto</td>
+                                <td>
+                                    <span class="badge @(h.Accion == "Cancelada" ? "bg-danger" : "bg-info text-dark")">
+                                        @h.Accion
+                                    </span>
+                                </td>
+                                <td>@h.Detalle</td>
+                                <td>@h.FechaRegistro.ToString("dd/MM/yyyy HH:mm")</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-muted">Sin movimientos registrados aún.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+
+    <!-- 2. AGENDAR -->
+    @if (!User.IsInRole("Medico"))
+    {
+        <div class="tab-pane fade" id="agregar-cita">
+            <h4>Agendar Nueva Cita</h4>
+            <form asp-controller="Citas" asp-action="Create" method="post" class="mt-3">
+                @if (User.IsInRole("Admin"))
+                {
+                    <div class="mb-3">
+                        <label class="form-label">Paciente:</label>
+                        <select name="PacienteId" class="form-select" asp-items="ViewBag.Pacientes" required>
+                            <option value="">-- Seleccione un Paciente --</option>
+                        </select>
+                    </div>
+                }
+                <div class="mb-3">
+                    <label class="form-label">Médico:</label>
+                    <select name="MedicoId" class="form-select" asp-items="ViewBag.Medicos" required>
+                        <option value="">-- Seleccione un Médico --</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Fecha y Hora:</label>
+                    <input type="datetime-local" name="FechaHora" class="form-control" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Motivo de Consulta:</label>
+                    <input type="text" name="Motivo" class="form-control" placeholder="Ej: Chequeo general" required />
+                </div>
+                <button type="submit" class="btn btn-primary">➕ Agendar Cita</button>
+            </form>
+        </div>
+    }
+
+    <!-- 3. ACTUALIZAR -->
+    <div class="tab-pane fade" id="actualizar-cita">
+        <h4>Reprogramar Cita Activa</h4>
+        <form asp-controller="Citas" asp-action="Edit" method="post" class="mt-3">
+            <div class="mb-3">
+                <label class="form-label">ID de la Cita:</label>
+                <input type="number" name="id" class="form-control" placeholder="Ingrese el ID" required />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Nueva Fecha y Hora:</label>
+                <input type="datetime-local" name="FechaHora" class="form-control" required />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Nuevo Motivo:</label>
+                <input type="text" name="Motivo" class="form-control" placeholder="Dejar en blanco para mantener el actual" />
+            </div>
+            <button type="submit" class="btn btn-warning">✏️ Actualizar Cita</button>
+        </form>
+    </div>
+
+    <!-- 4. CANCELAR -->
+    <div class="tab-pane fade" id="cancelar-cita">
+        <h4>Cancelar Cita Activa</h4>
+        <form asp-controller="Citas" asp-action="Cancelar" method="post" class="mt-3">
+            <div class="mb-3">
+                <label class="form-label">ID de la Cita a Cancelar:</label>
+                <input type="number" name="id" class="form-control" placeholder="Ingrese el ID de la cita" required />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Motivo de Cancelación:</label>
+                <input type="text" name="motivoCancelacion" class="form-control" placeholder="Ej: Motivos personales" required />
+            </div>
+            <button type="submit" class="btn btn-danger" onclick="return confirm('¿Confirma que desea cancelar esta cita?');">🚫 Cancelar Cita</button>
+        </form>
+    </div>
+
+</div>
