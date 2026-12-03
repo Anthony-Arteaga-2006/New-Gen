@@ -1,86 +1,252 @@
 @{
     ViewData["Title"] = "Estadísticas del Sistema";
+    int totalActivas = ViewBag.TotalActivas ?? 0;
+    int totalRealizadas = ViewBag.TotalRealizadas ?? 0;
+    int totalCanceladas = ViewBag.TotalCanceladas ?? 0;
+    var pctActivas = ViewBag.PorcentajeActivas ?? 0;
+    var pctRealizadas = ViewBag.PorcentajeRealizadas ?? 0;
+    var pctCanceladas = ViewBag.PorcentajeCanceladas ?? 0;
+    var tasaCumplimiento = ViewBag.TasaCumplimiento ?? 0;
 }
 
-<div class="container mt-4">
-    <h2 class="mb-4">📊 Estadísticas y Reportes Médicos</h2>
-
-    <!-- Tarjetas con los 5 indicadores estadísticos -->
-    <div class="row g-3 mb-4">
-        <div class="col-md-4">
-            <div class="card border-primary h-100 shadow-sm">
-                <div class="card-header bg-primary text-white fw-bold">1. 🧑‍🤝‍🧑 Paciente Más Recurrente</div>
-                <div class="card-body">
-                    <h4 class="card-title">@ViewBag.PacienteRecurrente</h4>
-                    <p class="card-text text-muted">Total de citas registradas: <strong>@ViewBag.PacienteCantidad</strong></p>
-                </div>
-            </div>
+<!-- BANNER SUPERIOR SAAS -->
+<div class="cm-hero mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3">
+        <div class="cm-hero-badge-icon" style="width:62px;height:62px;font-size:1.8rem;">
+            <i class="bi bi-bar-chart-line-fill"></i>
         </div>
-
-        <div class="col-md-4">
-            <div class="card border-success h-100 shadow-sm">
-                <div class="card-header bg-success text-white fw-bold">2. 👨‍⚕️ Médico con Mayor Demanda</div>
-                <div class="card-body">
-                    <h4 class="card-title">@ViewBag.MedicoTop</h4>
-                    <p class="card-text text-muted">Especialidad: @ViewBag.MedicoEspecialidad (<strong>@ViewBag.MedicoCantidad citas</strong>)</p>
-                </div>
-            </div>
+        <div>
+            <div class="cm-hero-eyebrow">Analítica Clínica</div>
+            <h2 class="fw-bold text-primary mb-0" style="letter-spacing:-0.5px;">Estadísticas y Reportes Médicos</h2>
+            <p class="text-muted small mb-0">Indicadores clave de demanda, especialidades, cumplimiento y cancelaciones.</p>
         </div>
+    </div>
 
-        <div class="col-md-4">
-            <div class="card border-info h-100 shadow-sm">
-                <div class="card-header bg-info text-dark fw-bold">3. 🏥 Especialidad Más Solicitada</div>
-                <div class="card-body">
-                    <h4 class="card-title">@ViewBag.EspecialidadTop</h4>
-                    <p class="card-text text-muted">Citas activas en esta área: <strong>@ViewBag.EspecialidadCantidad</strong></p>
-                </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill fw-semibold">
+            <i class="bi bi-calendar-range me-1"></i> Resumen General
+        </span>
+        <a asp-controller="Estadisticas" asp-action="ExportarExcel"
+           class="btn btn-outline-success rounded-pill px-4 py-2 fw-semibold shadow-sm bg-white">
+            <i class="bi bi-file-earmark-excel-fill me-1"></i> Descargar Excel
+        </a>
+    </div>
+</div>
+
+<!-- FILA 1: TOP 3 INDICADORES DESTACADOS -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="cm-card-clean cm-stat-sky p-3 p-md-4 h-100 d-flex align-items-center gap-3">
+            <div class="rounded-4 d-flex align-items-center justify-content-center flex-shrink-0"
+                 style="width:54px;height:54px;background:rgba(21,101,216,0.14);color:#1565d8;font-size:1.5rem;">
+                <i class="bi bi-person-heart"></i>
             </div>
-        </div>
-
-        <div class="col-md-6">
-            <div class="card border-warning h-100 shadow-sm">
-                <div class="card-header bg-warning text-dark fw-bold">4. 📈 Tasa de Citas Activas vs. Canceladas</div>
-                <div class="card-body">
-                    <p class="mb-1"><strong>Citas Activas:</strong> @ViewBag.TotalActivas (@ViewBag.PorcentajeActivas%)</p>
-                    <p class="mb-0"><strong>Citas Canceladas:</strong> @ViewBag.TotalCanceladas (@ViewBag.PorcentajeCanceladas%)</p>
+            <div>
+                <div class="small fw-bold text-primary text-uppercase" style="font-size:0.72rem;letter-spacing:0.4px;">
+                    Paciente Más Recurrente
                 </div>
-            </div>
-        </div>
-
-        <div class="col-md-6">
-            <div class="card border-danger h-100 shadow-sm">
-                <div class="card-header bg-danger text-white fw-bold">5. ❌ Motivo Principal de Cancelación</div>
-                <div class="card-body">
-                    <h5 class="card-title">@ViewBag.MotivoCancelacionTop</h5>
-                    <p class="card-text text-muted">Repeticiones: <strong>@ViewBag.MotivoCancelacionCantidad</strong></p>
+                <h5 class="fw-bold text-dark mb-1">@ViewBag.PacienteRecurrente</h5>
+                <div class="text-muted small">
+                    Total de citas: <strong class="text-dark">@ViewBag.PacienteCantidad</strong>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Tabla estadística detallada por médico -->
-    <h4 class="mt-4 mb-3">📋 Desglose Estadístico por Médico</h4>
-    <table class="table table-bordered table-striped">
-        <thead class="table-dark">
-            <tr>
-                <th>Médico</th>
-                <th>Especialidad</th>
-                <th>Citas Activas</th>
-                <th>Citas Canceladas</th>
-                <th>Total Gestionadas</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in ViewBag.ResumenMedicos)
-            {
-                <tr>
-                    <td>@item.Nombre</td>
-                    <td>@item.Especialidad</td>
-                    <td>@item.Activas</td>
-                    <td>@item.Canceladas</td>
-                    <td><strong>@(item.Activas + item.Canceladas)</strong></td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <div class="col-md-4">
+        <div class="cm-card-clean cm-stat-mint p-3 p-md-4 h-100 d-flex align-items-center gap-3">
+            <div class="rounded-4 d-flex align-items-center justify-content-center flex-shrink-0"
+                 style="width:54px;height:54px;background:rgba(21,128,61,0.14);color:#15803d;font-size:1.5rem;">
+                <i class="bi bi-person-badge-fill"></i>
+            </div>
+            <div>
+                <div class="small fw-bold text-success text-uppercase" style="font-size:0.72rem;letter-spacing:0.4px;">
+                    Médico con Mayor Demanda
+                </div>
+                <h5 class="fw-bold text-dark mb-1">@ViewBag.MedicoTop</h5>
+                <div class="text-muted small">
+                    Especialidad: @ViewBag.MedicoEspecialidad (<strong class="text-dark">@ViewBag.MedicoCantidad citas</strong>)
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="cm-card-clean cm-stat-lav p-3 p-md-4 h-100 d-flex align-items-center gap-3">
+            <div class="rounded-4 d-flex align-items-center justify-content-center flex-shrink-0"
+                 style="width:54px;height:54px;background:rgba(109,40,217,0.14);color:#6d28d9;font-size:1.5rem;">
+                <i class="bi bi-star-fill"></i>
+            </div>
+            <div>
+                <div class="small fw-bold text-uppercase" style="font-size:0.72rem;letter-spacing:0.4px;color:#6d28d9;">
+                    Especialidad Más Solicitada
+                </div>
+                <h5 class="fw-bold text-dark mb-1">@ViewBag.EspecialidadTop</h5>
+                <div class="text-muted small">
+                    Citas gestionadas: <strong class="text-dark">@ViewBag.EspecialidadCantidad</strong>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
+
+<!-- FILA 2: GRÁFICO DE DISTRIBUCIÓN Y MOTIVO DE CANCELACIÓN -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="cm-card-clean cm-stat-sand p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-pie-chart-fill text-warning fs-5"></i>
+                    <h6 class="fw-bold text-dark mb-0">Distribución de Estados de Citas</h6>
+                </div>
+                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-1 rounded-pill fw-bold" style="font-size:0.75rem;">
+                    <i class="bi bi-check2-circle me-1"></i>Cumplimiento: @tasaCumplimiento%
+                </span>
+            </div>
+
+            <div class="d-flex align-items-center gap-4">
+                <div class="position-relative flex-shrink-0" style="width:140px;height:140px;">
+                    <canvas id="tasaCitasDonut" width="140" height="140"></canvas>
+                    <div class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center" style="pointer-events:none;">
+                        <span class="fw-bold fs-5 text-dark lh-1">@tasaCumplimiento%</span>
+                        <small class="text-muted mt-1" style="font-size:0.66rem;">Cumplimiento</small>
+                    </div>
+                </div>
+
+                <div class="flex-grow-1">
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded-3 bg-white mb-2 border">
+                        <span class="small fw-semibold">
+                            <i class="bi bi-circle-fill text-primary me-2" style="font-size:0.6rem;"></i>Activas
+                        </span>
+                        <span class="fw-bold text-dark">@totalActivas <small class="text-muted">(@pctActivas%)</small></span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded-3 bg-white mb-2 border">
+                        <span class="small fw-semibold">
+                            <i class="bi bi-circle-fill text-success me-2" style="font-size:0.6rem;"></i>Realizadas
+                        </span>
+                        <span class="fw-bold text-dark">@totalRealizadas <small class="text-muted">(@pctRealizadas%)</small></span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded-3 bg-white border">
+                        <span class="small fw-semibold">
+                            <i class="bi bi-circle-fill text-warning me-2" style="font-size:0.6rem;"></i>Canceladas
+                        </span>
+                        <span class="fw-bold text-dark">@totalCanceladas <small class="text-muted">(@pctCanceladas%)</small></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="cm-card-clean p-4 h-100 d-flex flex-column justify-content-between"
+             style="background: linear-gradient(135deg, #fee2e2 0%, #ffffff 78%);">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <i class="bi bi-x-octagon-fill text-danger fs-5"></i>
+                <h6 class="fw-bold text-danger mb-0">Motivo Principal de Cancelación</h6>
+            </div>
+
+            <div class="d-flex align-items-center gap-3 my-auto">
+                <div class="rounded-4 bg-white shadow-sm d-flex align-items-center justify-content-center flex-shrink-0 text-danger"
+                     style="width:64px;height:64px;font-size:1.8rem;">
+                    <i class="bi bi-calendar-x-fill"></i>
+                </div>
+                <div>
+                    <h5 class="fw-bold text-dark mb-1">@ViewBag.MotivoCancelacionTop</h5>
+                    <p class="text-muted small mb-0">
+                        Repeticiones registradas: <span class="badge bg-danger bg-opacity-10 text-danger fw-bold px-2 py-1">@ViewBag.MotivoCancelacionCantidad</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FILA 3: DESGLOSE ESTADÍSTICO POR MÉDICO -->
+<div class="cm-card-clean p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h5 class="fw-bold text-dark mb-0"><i class="bi bi-clipboard2-data-fill text-primary me-2"></i>Desglose Estadístico por Médico</h5>
+            <small class="text-muted">Distribución de citas activas, realizadas, canceladas y cumplimiento efectivo</small>
+        </div>
+    </div>
+
+    <div class="cm-table-wrap">
+        <div class="table-responsive">
+            <table class="table cm-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width:26%;">Médico</th>
+                        <th style="width:22%;">Especialidad</th>
+                        <th class="text-center" style="width:12%;">Activas</th>
+                        <th class="text-center" style="width:13%;">Realizadas</th>
+                        <th class="text-center" style="width:13%;">Canceladas</th>
+                        <th class="text-center" style="width:14%;">Cumplimiento</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (ViewBag.ResumenMedicos != null)
+                    {
+                        @foreach (var item in ViewBag.ResumenMedicos)
+                        {
+                            string nombre = item.Nombre ?? "Médico";
+                            string inicial = !string.IsNullOrEmpty(nombre) ? nombre.Substring(0, 1).ToUpper() : "M";
+
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="cm-avatar-sm flex-shrink-0">@inicial</span>
+                                        <span class="fw-semibold text-dark">@item.Nombre</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill fw-semibold">
+                                        @item.Especialidad
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="cm-badge-activa">@item.Activas</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-success bg-opacity-10 text-success px-3 py-1 rounded-pill fw-bold">@item.Realizadas</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="cm-badge-cancelada">@item.Canceladas</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="fw-bold text-primary">@item.Cumplimiento</span>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const donutCtx = document.getElementById('tasaCitasDonut');
+        if (donutCtx) {
+            new Chart(donutCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Activas', 'Realizadas', 'Canceladas'],
+                    datasets: [{
+                        data: [@totalActivas, @totalRealizadas, @totalCanceladas],
+                        backgroundColor: ['#1565d8', '#198754', '#f59e0b'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: false,
+                    cutout: '72%',
+                    animation: false,
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+    </script>
+}

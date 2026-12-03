@@ -1,71 +1,254 @@
 ﻿@{
     ViewData["Title"] = "Inicio";
+    int totalPacientes = ViewBag.TotalPacientes ?? 0;
+    int totalMedicos = ViewBag.TotalMedicos ?? 0;
+    int citasActivas = ViewBag.TotalCitasAgregadas ?? 0;
+    int citasCanceladas = ViewBag.TotalCitasCanceladas ?? 0;
+    int totalCitas = citasActivas + citasCanceladas;
+    double pctActivas = totalCitas > 0 ? Math.Round((double)citasActivas * 100 / totalCitas, 2) : 0;
+    double pctCanceladas = totalCitas > 0 ? Math.Round((double)citasCanceladas * 100 / totalCitas, 2) : 0;
 }
 
-<div class="text-center my-5">
-    <h1 class="display-4 fw-bold text-primary">🏥 Bienvenid@@ al Sistema de Citas Médicas</h1>
-    <p class="lead text-muted">Gestión integral de médicos, pacientes y agenda de citas en un solo lugar.</p>
+@if (User.Identity == null || !User.Identity.IsAuthenticated)
+{
+    <style>
+        html, body, main, .container {
+            background-color: transparent !important;
+        }
+        .fondo-holografico {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            border: none;
+            z-index: -1;
+            pointer-events: none;
+        }
+        .cm-auth-bg {
+            background: transparent !important;
+        }
+        .cm-auth-card {
+            backdrop-filter: blur(8px);
+            background-color: rgba(255, 255, 255, 0.88) !important;
+        }
+    </style>
 
-    @if (User.Identity == null || !User.Identity.IsAuthenticated)
-    {
-        <div class="mt-4">
-            <a asp-controller="Auth" asp-action="Login" class="btn btn-primary btn-lg px-4 shadow-sm">
-                🔐 Iniciar Sesión para Comenzar
+    <iframe class="fondo-holografico" src="~/Doctor médico holográfico animado.html" title="Fondo médico animado"></iframe>
+
+    <!-- VISTA DE INICIO PÚBLICA (SIN SESIÓN) -->
+    <div class="cm-auth-bg">
+        <div class="cm-auth-card">
+            <div class="cm-auth-left">
+                <div>
+                    <div class="d-flex align-items-center gap-3 mb-4">
+                        <div class="cm-brand-icon m-0"><i class="bi bi-heart-pulse-fill text-white"></i></div>
+                        <div>
+                            <h4 class="fw-bold mb-0">CitasMedicas</h4>
+                            <small class="text-white-50">Tu salud, nuestra prioridad</small>
+                        </div>
+                    </div>
+                    <h2 class="fw-bold display-6 mb-3">Bienvenido al Sistema de Citas Médicas</h2>
+                    <p class="text-white-75 mb-4">Gestión integral de médicos, pacientes y agenda de citas en un solo lugar.</p>
+                </div>
+
+                <div>
+                    <div class="cm-auth-feature"><i class="bi bi-calendar-check"></i> Agenda tus citas</div>
+                    <div class="cm-auth-feature"><i class="bi bi-shield-check"></i> Acceso seguro por rol</div>
+                    <div class="cm-auth-feature"><i class="bi bi-clock-history"></i> Atención eficiente</div>
+                </div>
+            </div>
+
+            <div class="cm-auth-right d-flex flex-column justify-content-center text-center">
+                <div class="mx-auto mb-3 rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center" style="width:72px;height:72px;font-size:2rem;">
+                    <i class="bi bi-hospital-fill"></i>
+                </div>
+                <h3 class="fw-bold mb-2">Portal <span class="text-primary">Clínico</span></h3>
+                <p class="text-muted small mb-4">Inicia sesión con tu cuenta o regístrate como Paciente o Médico para comenzar.</p>
+
+                <a asp-controller="Auth" asp-action="Login" class="btn cm-btn-grad w-100 mb-3">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Iniciar Sesión para Comenzar
+                </a>
+                <a asp-controller="Auth" asp-action="Register" class="btn btn-outline-primary w-100 rounded-3 fw-semibold">
+                    <i class="bi bi-person-plus-fill me-1"></i> Crear Cuenta
+                </a>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <!-- BANNER DE BIENVENIDA ESTILO SAAS -->
+    <div class="cm-hero mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="fs-1" style="line-height: 1;">👋</div>
+            <div>
+                <div class="cm-hero-eyebrow">Bienvenido al Sistema de</div>
+                <h1 class="cm-hero-title mb-1">Citas Médicas</h1>
+                <p class="text-muted mb-0 small">Gestiona tu clínica de manera fácil, rápida y segura.</p>
+            </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-3">
+            <div class="cm-hero-badge-icon d-none d-lg-flex">
+                <i class="bi bi-heart-pulse-fill"></i>
+            </div>
+            <a asp-controller="Citas" asp-action="Index" class="btn cm-btn-grad px-4 py-2">
+                <i class="bi bi-plus-circle me-1"></i> Gestionar Citas
             </a>
         </div>
-    }
-</div>
+    </div>
 
-@if (User.Identity != null && User.Identity.IsAuthenticated)
-{
-    <div class="row mt-5 g-4 text-center justify-content-center">
+    <!-- FILA 1: TARJETAS KPI DEGRADADAS -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="cm-kpi-grad-blue p-3 d-flex align-items-center justify-content-between shadow-sm">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-people-fill fs-1 opacity-75"></i>
+                    <div>
+                        <div class="small text-uppercase opacity-75 fw-semibold">Pacientes Registrados</div>
+                        <div class="fs-3 fw-bold cm-counter">@totalPacientes</div>
+                    </div>
+                </div>
+                <i class="bi bi-graph-up-arrow fs-4 opacity-75"></i>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="cm-kpi-grad-purple p-3 d-flex align-items-center justify-content-between shadow-sm">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-person-badge-fill fs-1 opacity-75"></i>
+                    <div>
+                        <div class="small text-uppercase opacity-75 fw-semibold">Médicos Activos</div>
+                        <div class="fs-3 fw-bold cm-counter">@totalMedicos</div>
+                    </div>
+                </div>
+                <i class="bi bi-graph-up-arrow fs-4 opacity-75"></i>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="cm-kpi-grad-green p-3 d-flex align-items-center justify-content-between shadow-sm">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-calendar2-check-fill fs-1 opacity-75"></i>
+                    <div>
+                        <div class="small text-uppercase opacity-75 fw-semibold">Total Citas</div>
+                        <div class="fs-3 fw-bold cm-counter">@totalCitas</div>
+                    </div>
+                </div>
+                <i class="bi bi-graph-up-arrow fs-4 opacity-75"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- FILA 2: PORCENTAJES DE ESTADO -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="cm-card-clean cm-stat-mint p-3">
+                <div class="text-muted small fw-semibold"><i class="bi bi-check-circle-fill text-success me-1"></i> Citas Activas</div>
+                <div class="fs-3 fw-bold mt-1 cm-counter">@citasActivas</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="cm-card-clean cm-stat-sky p-3">
+                <div class="text-muted small fw-semibold"><i class="bi bi-percent text-primary me-1"></i> % Cumplimiento</div>
+                <div class="fs-3 fw-bold mt-1 cm-counter">@pctActivas %</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="cm-card-clean cm-stat-lav p-3">
+                <div class="text-muted small fw-semibold"><i class="bi bi-x-circle-fill text-danger me-1"></i> % Anulaciones</div>
+                <div class="fs-3 fw-bold mt-1 cm-counter">@pctCanceladas %</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FILA 3: ACCESOS DIRECTOS POR ROL -->
+    <div class="row g-3 mb-4">
         @if (User.IsInRole("Admin"))
         {
             <div class="col-md-3">
-                <div class="card h-100 shadow-sm border-0">
-                    <div class="card-body">
-                        <div class="fs-1 mb-2">👨‍⚕️</div>
-                        <h5 class="card-title">Médicos</h5>
-                        <p class="card-text text-muted small">Administra el personal médico y especialidades.</p>
-                        <a asp-controller="Medicos" asp-action="Index" class="btn btn-outline-primary btn-sm">Ir a Médicos</a>
+                <div class="cm-card-clean p-3 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="fs-3 text-primary mb-2"><i class="bi bi-person-badge-fill"></i></div>
+                        <h6 class="fw-bold mb-1">Médicos</h6>
+                        <p class="text-muted small mb-3">Administra el personal médico y especialidades.</p>
                     </div>
+                    <a asp-controller="Medicos" asp-action="Index" class="btn btn-outline-primary btn-sm w-100">Ir a Médicos</a>
                 </div>
             </div>
             <div class="col-md-3">
-                <div class="card h-100 shadow-sm border-0">
-                    <div class="card-body">
-                        <div class="fs-1 mb-2">🧑‍🤝‍🧑</div>
-                        <h5 class="card-title">Pacientes</h5>
-                        <p class="card-text text-muted small">Registro e historial de pacientes.</p>
-                        <a asp-controller="Pacientes" asp-action="Index" class="btn btn-outline-primary btn-sm">Ir a Pacientes</a>
+                <div class="cm-card-clean p-3 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="fs-3 text-primary mb-2"><i class="bi bi-people-fill"></i></div>
+                        <h6 class="fw-bold mb-1">Pacientes</h6>
+                        <p class="text-muted small mb-3">Registro e historial de pacientes.</p>
                     </div>
+                    <a asp-controller="Pacientes" asp-action="Index" class="btn btn-outline-primary btn-sm w-100">Ir a Pacientes</a>
                 </div>
             </div>
         }
 
-        <div class="col-md-3">
-            <div class="card h-100 shadow-sm border-0">
-                <div class="card-body">
-                    <div class="fs-1 mb-2">📅</div>
-                    <h5 class="card-title">Gestión de Citas</h5>
-                    <p class="card-text text-muted small">Agenda de citas activas, cancelaciones e historial.</p>
-                    <a asp-controller="Citas" asp-action="Index" class="btn btn-outline-primary btn-sm">Ir a Citas</a>
+        <div class="@(User.IsInRole("Admin") ? "col-md-3" : "col-md-12")">
+            <div class="cm-card-clean p-3 h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="fs-3 text-primary mb-2"><i class="bi bi-calendar2-check-fill"></i></div>
+                    <h6 class="fw-bold mb-1">Gestión de Citas</h6>
+                    <p class="text-muted small mb-3">Agenda de citas activas, cancelaciones e historial.</p>
                 </div>
+                <a asp-controller="Citas" asp-action="Index" class="btn btn-outline-primary btn-sm w-100">Ir a Citas</a>
             </div>
         </div>
 
         @if (User.IsInRole("Admin"))
         {
             <div class="col-md-3">
-                <div class="card h-100 shadow-sm border-0">
-                    <div class="card-body">
-                        <div class="fs-1 mb-2">📊</div>
-                        <h5 class="card-title">Estadísticas</h5>
-                        <p class="card-text text-muted small">Reportes de demanda, pacientes recurrentes y cancelaciones.</p>
-                        <a asp-controller="Estadisticas" asp-action="Index" class="btn btn-outline-primary btn-sm">Ver Estadísticas</a>
+                <div class="cm-card-clean p-3 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="fs-3 text-primary mb-2"><i class="bi bi-bar-chart-line-fill"></i></div>
+                        <h6 class="fw-bold mb-1">Estadísticas</h6>
+                        <p class="text-muted small mb-3">Reportes de demanda, pacientes recurrentes y cancelaciones.</p>
                     </div>
+                    <a asp-controller="Estadisticas" asp-action="Index" class="btn btn-outline-primary btn-sm w-100">Ver Estadísticas</a>
                 </div>
             </div>
         }
     </div>
+
+    <!-- FILA 4: GRÁFICO DE ACTIVIDAD -->
+    <div class="cm-card-clean p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold mb-0"><i class="bi bi-activity text-primary me-2"></i>Citas realizadas en los últimos días</h6>
+            <span class="badge bg-primary">Resumen General</span>
+        </div>
+        <canvas id="citasChart" height="75"></canvas>
+    </div>
+
+    @section Scripts {
+        <script>
+            const ctx = document.getElementById('citasChart');
+            if (ctx) {
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Hoy'],
+                        datasets: [{
+                            label: 'Citas por día',
+                            data: [0, 1, 0, 2, 1, 0, @citasActivas],
+                            borderColor: '#1565d8',
+                            backgroundColor: 'rgba(21, 101, 216, 0.12)',
+                            tension: 0.35,
+                            fill: true,
+                            pointRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                    }
+                });
+            }
+        </script>
+    }
 }

@@ -4,54 +4,78 @@
     ViewData["Title"] = "Gestión de Citas";
     string filtro = ViewBag.FiltroActual ?? "Activas";
     var historial = ViewBag.Historial as IEnumerable<CitasMedicas.Models.Historial> ?? Enumerable.Empty<CitasMedicas.Models.Historial>();
+    bool mostrarAcciones = (filtro == "Activas" || filtro == "Todas");
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>📅 Gestión de Citas</h2>
+<!-- Estilos de Flatpickr para el calendario moderno -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
 
-    <div class="btn-group" role="group">
-        <a asp-action="Index" asp-route-filtro="Activas"
-           class="btn @(filtro == "Activas" ? "btn-primary" : "btn-outline-primary")">🟢 Citas Activas</a>
-        <a asp-action="Index" asp-route-filtro="Canceladas"
-           class="btn @(filtro == "Canceladas" ? "btn-danger" : "btn-outline-danger")">🚫 Citas Canceladas</a>
-        <a asp-action="Index" asp-route-filtro="Todas"
-           class="btn @(filtro == "Todas" ? "btn-dark" : "btn-outline-dark")">📋 Todas las Citas</a>
+<!-- BANNER SUPERIOR SAAS -->
+<div class="cm-hero mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3">
+        <div class="cm-hero-badge-icon" style="width:62px;height:62px;font-size:1.8rem;">
+            <i class="bi bi-calendar2-check-fill"></i>
+        </div>
+        <div>
+            <div class="cm-hero-eyebrow">Agenda Clínica</div>
+            <h2 class="fw-bold text-primary mb-0" style="letter-spacing:-0.5px;">Gestión de Citas</h2>
+            <p class="text-muted small mb-0">Administra, reprograma y supervisa las citas médicas del sistema.</p>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <a asp-controller="Citas" asp-action="ExportarExcel" asp-route-filtro="@filtro"
+           class="btn btn-outline-success rounded-pill px-4 py-2 fw-semibold shadow-sm bg-white">
+            <i class="bi bi-file-earmark-excel-fill me-1"></i> Descargar Excel
+        </a>
+
+        @if (!User.IsInRole("Medico"))
+        {
+            <button type="button" class="btn cm-btn-grad px-4 py-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalCrearCita">
+                <i class="bi bi-plus-circle-fill me-1"></i> Agendar Cita
+            </button>
+        }
     </div>
 </div>
 
-<ul class="nav nav-tabs" id="citasTab" role="tablist">
-    <li class="nav-item">
-        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#listado-citas" type="button">
-            📋 Listado (@filtro)
-        </button>
-    </li>
-    @if (!User.IsInRole("Medico"))
-    {
-        <li class="nav-item">
-            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#agregar-cita" type="button">➕ Agendar Cita</button>
-        </li>
-    }
-    <li class="nav-item">
-        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#actualizar-cita" type="button">✏️ Reprogramar</button>
-    </li>
-    <li class="nav-item">
-        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#cancelar-cita" type="button">🚫 Cancelar Cita</button>
-    </li>
-</ul>
+<!-- BARRA DE FILTROS TIPO PÍLDORA -->
+<div class="cm-card-clean p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="cm-pills d-flex flex-wrap gap-2" role="group">
+        <a asp-action="Index" asp-route-filtro="Activas"
+           class="cm-pill-btn @(filtro == "Activas" ? "active-green" : "")">
+            <i class="bi bi-clock-fill"></i> Citas Activas
+        </a>
+        <a asp-action="Index" asp-route-filtro="Realizadas"
+           class="cm-pill-btn @(filtro == "Realizadas" ? "active" : "")">
+            <i class="bi bi-check-circle-fill"></i> Citas Realizadas
+        </a>
+        <a asp-action="Index" asp-route-filtro="Canceladas"
+           class="cm-pill-btn @(filtro == "Canceladas" ? "active-red" : "")">
+            <i class="bi bi-x-circle-fill"></i> Citas Canceladas
+        </a>
+        <a asp-action="Index" asp-route-filtro="Todas"
+           class="cm-pill-btn @(filtro == "Todas" ? "active" : "")">
+            <i class="bi bi-list-ul"></i> Todas las Citas
+        </a>
+    </div>
 
-<div class="tab-content border border-top-0 p-4 bg-white rounded-bottom shadow-sm">
+    <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill fw-semibold">
+        <i class="bi bi-collection me-1"></i> @(Model?.Count() ?? 0) registros en vista
+    </span>
+</div>
 
-    <!-- 1. LISTADO UNIFICADO CON FILTRO -->
-    <div class="tab-pane fade show active" id="listado-citas">
-        <table class="table table-striped table-hover align-middle">
-            <thead class="table-dark">
+<!-- 1. LISTADO UNIFICADO CON FILTRO -->
+<div class="cm-table-wrap mb-4">
+    <div class="table-responsive">
+        <table class="table cm-table align-middle mb-0">
+            <thead>
                 <tr>
                     <th>ID</th>
                     <th>Estado</th>
                     <th>Paciente</th>
                     <th>Médico</th>
                     <th>Fecha Programada</th>
-                    @if (filtro == "Activas")
+                    @if (filtro == "Activas" || filtro == "Realizadas")
                     {
                         <th>Motivo</th>
                     }
@@ -60,6 +84,10 @@
                         <th>Fecha Cancelación</th>
                         <th>Motivo / Detalle</th>
                     }
+                    @if (mostrarAcciones)
+                    {
+                        <th class="text-end">Acciones</th>
+                    }
                 </tr>
             </thead>
             <tbody>
@@ -67,46 +95,137 @@
                 {
                     @foreach (var cita in Model)
                     {
+                        var nombrePac = cita.Paciente?.NombreCompleto ?? "Paciente";
+                        var inicialPac = !string.IsNullOrEmpty(nombrePac) ? nombrePac.Substring(0, 1).ToUpper() : "P";
+                        var esActiva = cita.Estado == CitasMedicas.Models.EstadoCita.Activa;
+                        var esRealizada = cita.Estado == CitasMedicas.Models.EstadoCita.Realizada;
+
                         <tr>
-                            <td>@cita.Id</td>
+                            <td class="fw-bold text-primary">#@cita.Id</td>
                             <td>
-                                @if (cita.Estado == CitasMedicas.Models.EstadoCita.Activa)
+                                @if (esActiva)
                                 {
-                                    <span class="badge bg-success">@cita.Estado</span>
+                                    <span class="cm-badge-activa"><i class="bi bi-circle-fill" style="font-size:0.45rem;"></i> Activa</span>
+                                }
+                                else if (esRealizada)
+                                {
+                                    <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-1 fw-semibold">
+                                        <i class="bi bi-check2-all me-1"></i>Realizada
+                                    </span>
                                 }
                                 else
                                 {
-                                    <span class="badge bg-danger">@cita.Estado</span>
+                                    <span class="cm-badge-cancelada"><i class="bi bi-circle-fill" style="font-size:0.45rem;"></i> Cancelada</span>
                                 }
                             </td>
                             <td>
-                                @cita.Paciente?.NombreCompleto
-                                @if (User.IsInRole("Medico"))
-                                {
-                                    <small class="text-muted d-block">📍 @cita.Paciente?.Direccion | 📞 @cita.Paciente?.Telefono</small>
-                                }
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="cm-avatar-sm flex-shrink-0">@inicialPac</span>
+                                    <div>
+                                        <div class="fw-semibold text-dark">@nombrePac</div>
+                                        @if (User.IsInRole("Medico"))
+                                        {
+                                            <small class="text-muted d-block" style="font-size:0.76rem;">
+                                                📍 @cita.Paciente?.Direccion | 📞 @cita.Paciente?.Telefono
+                                            </small>
+                                        }
+                                    </div>
+                                </div>
                             </td>
-                            <td>@cita.Medico?.NombreCompleto <small class="text-muted">(@cita.Medico?.Especialidad)</small></td>
-                            <td>@cita.FechaHora.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>
+                                <div class="fw-semibold text-dark">@cita.Medico?.NombreCompleto</div>
+                                <span class="badge bg-info bg-opacity-10 text-primary fw-semibold" style="font-size:0.74rem;">
+                                    @cita.Medico?.Especialidad
+                                </span>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">
+                                    <i class="bi bi-calendar-event text-primary me-1"></i>@cita.FechaHora.ToString("dd/MM/yyyy")
+                                </div>
+                                <div class="text-muted small">
+                                    <i class="bi bi-clock me-1"></i>@cita.FechaHora.ToString("HH:mm") hrs
+                                </div>
+                            </td>
 
-                            @if (filtro == "Activas")
+                            @if (filtro == "Activas" || filtro == "Realizadas")
                             {
-                                <td>@cita.Motivo</td>
+                                <td class="fw-medium text-dark">@cita.Motivo</td>
                             }
                             else
                             {
                                 <td>
-                                    @(cita.FechaCancelacion.HasValue ? cita.FechaCancelacion.Value.ToString("dd/MM/yyyy HH:mm") : "-")
+                                    @if (cita.FechaCancelacion.HasValue)
+                                    {
+                                        <span class="text-danger small fw-semibold">
+                                            <i class="bi bi-calendar-x me-1"></i>@cita.FechaCancelacion.Value.ToString("dd/MM/yyyy HH:mm")
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
                                 </td>
                                 <td>
-                                    @if (cita.Estado == CitasMedicas.Models.EstadoCita.Cancelada)
+                                    @if (!esActiva && !esRealizada)
                                     {
-                                        <strong>@cita.MotivoCancelacion</strong>
+                                        <strong class="text-danger">@cita.MotivoCancelacion</strong>
                                         <small class="text-muted d-block">(Motivo original: @cita.Motivo)</small>
                                     }
                                     else
                                     {
-                                        <span>@cita.Motivo</span>
+                                        <span class="fw-medium text-dark">@cita.Motivo</span>
+                                    }
+                                </td>
+                            }
+
+                            @if (mostrarAcciones)
+                            {
+                                <td class="text-end">
+                                    @if (esActiva)
+                                    {
+                                        <div class="d-inline-flex align-items-center gap-1">
+                                            @if (!User.IsInRole("Paciente"))
+                                            {
+                                                <form asp-controller="Citas" asp-action="MarcarRealizada" method="post" class="d-inline">
+                                                    <input type="hidden" name="id" value="@cita.Id" />
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-outline-success rounded-pill px-3"
+                                                            title="Marcar como Cumplida / Realizada"
+                                                            onclick="return confirm('¿Marcar la cita de @nombrePac como Realizada?');">
+                                                        <i class="bi bi-check2-circle"></i> Realizada
+                                                    </button>
+                                                </form>
+                                            }
+                                            <div class="btn-group btn-group-sm">
+                                                <button type="button"
+                                                        class="btn btn-outline-primary rounded-start-pill px-3"
+                                                        title="Reprogramar Cita"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#modalEditarCita"
+                                                        data-id="@cita.Id"
+                                                        data-fecha="@cita.FechaHora.ToString("yyyy-MM-ddTHH:mm")"
+                                                        data-motivo="@cita.Motivo">
+                                                    <i class="bi bi-pencil-square"></i> Reprogramar
+                                                </button>
+                                                <button type="button"
+                                                        class="btn btn-outline-danger rounded-end-pill px-3"
+                                                        title="Cancelar Cita"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#modalCancelarCita"
+                                                        data-id="@cita.Id"
+                                                        data-paciente="@nombrePac">
+                                                    <i class="bi bi-x-octagon"></i> Cancelar
+                                                </button>
+                                            </div>
+                                        </div>
+                                    }
+                                    else if (esRealizada)
+                                    {
+                                        <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-1">Cumplida</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-3 py-1">Archivada</span>
                                     }
                                 </td>
                             }
@@ -116,124 +235,279 @@
                 else
                 {
                     <tr>
-                        <td colspan="7" class="text-center text-muted">No hay citas registradas para este filtro.</td>
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            <i class="bi bi-calendar-x fs-1 d-block mb-2 text-primary opacity-50"></i>
+                            No hay citas registradas para este filtro.
+                        </td>
                     </tr>
                 }
             </tbody>
         </table>
+    </div>
+</div>
 
-        <!-- HISTORIAL DE MOVIMIENTOS (Visible para el Admin en Canceladas o Todas) -->
-        @if (User.IsInRole("Admin") && filtro != "Activas")
-        {
-            <hr class="my-4" />
-            <h4 class="mb-3">📜 Historial de Movimientos</h4>
-            <table class="table table-sm table-bordered table-hover bg-white">
-                <thead class="table-secondary">
-                    <tr>
-                        <th>Cita ID</th>
-                        <th>Paciente</th>
-                        <th>Acción</th>
-                        <th>Detalle</th>
-                        <th>Fecha</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @if (historial.Any())
-                    {
-                        @foreach (var h in historial)
+<!-- HISTORIAL DE MOVIMIENTOS (Visible para el Admin en Canceladas, Realizadas o Todas) -->
+@if (User.IsInRole("Admin") && filtro != "Activas")
+{
+    var historialFiltrado = historial.Where(h =>
+        filtro == "Todas" ||
+        (filtro == "Realizadas" && (h.Accion?.Contains("Realizada", StringComparison.OrdinalIgnoreCase) == true || h.Accion?.Contains("Cumplida", StringComparison.OrdinalIgnoreCase) == true)) ||
+        (filtro == "Canceladas" && h.Accion?.Contains("Cancelada", StringComparison.OrdinalIgnoreCase) == true)
+    ).ToList();
+
+    <div class="cm-card-clean p-4 mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h5 class="fw-bold text-dark mb-0"><i class="bi bi-clock-history text-primary me-2"></i>Historial de Movimientos</h5>
+                <small class="text-muted">Auditoría de citas @(filtro == "Todas" ? "realizadas y canceladas" : filtro.ToLower())</small>
+            </div>
+            <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill">@historialFiltrado.Count eventos</span>
+        </div>
+
+        <div class="cm-table-wrap">
+            <div class="table-responsive" style="max-height: 360px;">
+                <table class="table cm-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Cita ID</th>
+                            <th>Paciente</th>
+                            <th>Estado</th>
+                            <th>Detalle</th>
+                            <th>Fecha</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (historialFiltrado.Any())
+                        {
+                            @foreach (var h in historialFiltrado)
+                            {
+                                var fechaLocal = h.FechaRegistro > DateTime.Now.AddMinutes(5)
+                                    ? h.FechaRegistro.AddHours(-4)
+                                    : h.FechaRegistro;
+
+                                bool esHistCancelada = h.Accion?.Contains("Cancelada", StringComparison.OrdinalIgnoreCase) == true;
+                                bool esHistRealizada = h.Accion?.Contains("Realizada", StringComparison.OrdinalIgnoreCase) == true
+                                                    || h.Accion?.Contains("Cumplida", StringComparison.OrdinalIgnoreCase) == true;
+
+                                <tr>
+                                    <td class="fw-bold text-primary">#@h.CitaId</td>
+                                    <td class="fw-semibold">@(h.Cita?.Paciente?.NombreCompleto ?? "Paciente")</td>
+                                    <td>
+                                        @if (esHistCancelada)
+                                        {
+                                            <span class="cm-badge-cancelada">@h.Accion</span>
+                                        }
+                                        else if (esHistRealizada)
+                                        {
+                                            <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-1 fw-semibold">
+                                                <i class="bi bi-check2-all me-1"></i>@h.Accion
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="cm-badge-activa">@h.Accion</span>
+                                        }
+                                    </td>
+                                    <td class="text-muted small">@h.Detalle</td>
+                                    <td class="small fw-medium">
+                                        <i class="bi bi-clock text-primary me-1"></i>@fechaLocal.ToString("dd/MM/yyyy HH:mm")
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
                         {
                             <tr>
-                                <td>#@h.CitaId</td>
-                                <td>@h.Cita?.Paciente?.NombreCompleto</td>
-                                <td>
-                                    <span class="badge @(h.Accion == "Cancelada" ? "bg-danger" : "bg-info text-dark")">
-                                        @h.Accion
-                                    </span>
-                                </td>
-                                <td>@h.Detalle</td>
-                                <td>@h.FechaRegistro.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td colspan="5" class="text-center py-4 text-muted">Sin movimientos registrados para este filtro.</td>
                             </tr>
                         }
-                    }
-                    else
-                    {
-                        <tr>
-                            <td colspan="5" class="text-center text-muted">Sin movimientos registrados aún.</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
+}
 
-    <!-- 2. AGENDAR -->
-    @if (!User.IsInRole("Medico"))
-    {
-        <div class="tab-pane fade" id="agregar-cita">
-            <h4>Agendar Nueva Cita</h4>
-            <form asp-controller="Citas" asp-action="Create" method="post" class="mt-3">
-                @if (User.IsInRole("Admin"))
-                {
-                    <div class="mb-3">
-                        <label class="form-label">Paciente:</label>
-                        <select name="PacienteId" class="form-select" asp-items="ViewBag.Pacientes" required>
-                            <option value="">-- Seleccione un Paciente --</option>
-                        </select>
+<!-- MODAL 1: AGENDAR NUEVA CITA -->
+@if (!User.IsInRole("Medico"))
+{
+    <div class="modal fade" id="modalCrearCita" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header text-white" style="background: linear-gradient(90deg, #0b4199 0%, #1d70f5 100%);">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-calendar-plus-fill me-2"></i>Agendar Nueva Cita</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form asp-controller="Citas" asp-action="Create" method="post">
+                    <div class="modal-body p-4">
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Paciente</label>
+                                <select name="PacienteId" class="form-select bg-light" asp-items="ViewBag.Pacientes" required>
+                                    <option value="">-- Seleccione un Paciente --</option>
+                                </select>
+                            </div>
+                        }
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Médico</label>
+                            <select name="MedicoId" class="form-select bg-light" asp-items="ViewBag.Medicos" required>
+                                <option value="">-- Seleccione un Médico --</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Fecha y Hora de la Cita</label>
+                            <div class="cm-datetime-box">
+                                <i class="bi bi-calendar2-week-fill"></i>
+                                <input type="text" id="crearFechaPicker" class="form-control" placeholder="Selecciona fecha y hora..." required />
+                                <input type="hidden" name="FechaHora" id="crearFechaReal" />
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Motivo de Consulta</label>
+                            <input type="text" name="Motivo" class="form-control bg-light" placeholder="Ej: Chequeo general" required />
+                        </div>
                     </div>
-                }
-                <div class="mb-3">
-                    <label class="form-label">Médico:</label>
-                    <select name="MedicoId" class="form-select" asp-items="ViewBag.Medicos" required>
-                        <option value="">-- Seleccione un Médico --</option>
-                    </select>
+                    <div class="modal-footer bg-light border-0">
+                        <button type="button" class="btn btn-outline-secondary rounded-3" data-bs-dismiss="modal">Cerrar</button>
+                        <button type="submit" class="btn cm-btn-grad px-4">Agendar Cita</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- MODAL 2: REPROGRAMAR CITA -->
+<div class="modal fade" id="modalEditarCita" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header text-white" style="background: linear-gradient(90deg, #0b4199 0%, #1d70f5 100%);">
+                <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square me-2"></i>Reprogramar Cita Activa</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-controller="Citas" asp-action="Edit" method="post">
+                <div class="modal-body p-4">
+                    <input type="hidden" name="id" id="editCitaId" />
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Nueva Fecha y Hora</label>
+                        <div class="cm-datetime-box">
+                            <i class="bi bi-calendar2-week-fill"></i>
+                            <input type="text" id="editFechaPicker" class="form-control" placeholder="Selecciona nueva fecha y hora..." required />
+                            <input type="hidden" name="FechaHora" id="editCitaFecha" />
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Nuevo Motivo</label>
+                        <input type="text" name="Motivo" id="editCitaMotivo" class="form-control bg-light" placeholder="Dejar en blanco para mantener el actual" />
+                    </div>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label">Fecha y Hora:</label>
-                    <input type="datetime-local" name="FechaHora" class="form-control" required />
+                <div class="modal-footer bg-light border-0">
+                    <button type="button" class="btn btn-outline-secondary rounded-3" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="submit" class="btn cm-btn-grad px-4">Actualizar Cita</button>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label">Motivo de Consulta:</label>
-                    <input type="text" name="Motivo" class="form-control" placeholder="Ej: Chequeo general" required />
-                </div>
-                <button type="submit" class="btn btn-primary">➕ Agendar Cita</button>
             </form>
         </div>
-    }
-
-    <!-- 3. ACTUALIZAR -->
-    <div class="tab-pane fade" id="actualizar-cita">
-        <h4>Reprogramar Cita Activa</h4>
-        <form asp-controller="Citas" asp-action="Edit" method="post" class="mt-3">
-            <div class="mb-3">
-                <label class="form-label">ID de la Cita:</label>
-                <input type="number" name="id" class="form-control" placeholder="Ingrese el ID" required />
-            </div>
-            <div class="mb-3">
-                <label class="form-label">Nueva Fecha y Hora:</label>
-                <input type="datetime-local" name="FechaHora" class="form-control" required />
-            </div>
-            <div class="mb-3">
-                <label class="form-label">Nuevo Motivo:</label>
-                <input type="text" name="Motivo" class="form-control" placeholder="Dejar en blanco para mantener el actual" />
-            </div>
-            <button type="submit" class="btn btn-warning">✏️ Actualizar Cita</button>
-        </form>
     </div>
-
-    <!-- 4. CANCELAR -->
-    <div class="tab-pane fade" id="cancelar-cita">
-        <h4>Cancelar Cita Activa</h4>
-        <form asp-controller="Citas" asp-action="Cancelar" method="post" class="mt-3">
-            <div class="mb-3">
-                <label class="form-label">ID de la Cita a Cancelar:</label>
-                <input type="number" name="id" class="form-control" placeholder="Ingrese el ID de la cita" required />
-            </div>
-            <div class="mb-3">
-                <label class="form-label">Motivo de Cancelación:</label>
-                <input type="text" name="motivoCancelacion" class="form-control" placeholder="Ej: Motivos personales" required />
-            </div>
-            <button type="submit" class="btn btn-danger" onclick="return confirm('¿Confirma que desea cancelar esta cita?');">🚫 Cancelar Cita</button>
-        </form>
-    </div>
-
 </div>
+
+<!-- MODAL 3: CANCELAR CITA -->
+<div class="modal fade" id="modalCancelarCita" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title fw-bold"><i class="bi bi-x-octagon-fill me-2"></i>Cancelar Cita Activa</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-controller="Citas" asp-action="Cancelar" method="post">
+                <div class="modal-body p-4">
+                    <input type="hidden" name="id" id="cancelCitaId" />
+                    <p class="small text-muted mb-3">
+                        ¿Confirma que deseas cancelar la cita de <strong id="cancelPacienteNombre" class="text-dark"></strong>?
+                    </p>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Motivo de Cancelación</label>
+                        <input type="text" name="motivoCancelacion" class="form-control bg-light" placeholder="Ej: Motivos personales" required />
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0">
+                    <button type="button" class="btn btn-outline-secondary rounded-3" data-bs-dismiss="modal">Volver</button>
+                    <button type="submit" class="btn btn-danger rounded-3 px-4 fw-semibold">Confirmar Cancelación</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/es.js"></script>
+
+    <script>
+        function formatearISO(dateObj) {
+            if (!dateObj) return "";
+            const pad = n => String(n).padStart(2, '0');
+            return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())}T${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
+        }
+
+        // Calendario para Agendar Cita
+        const crearInput = document.getElementById('crearFechaPicker');
+        if (crearInput) {
+            const manana = new Date();
+            manana.setHours(manana.getHours() + 1, 0, 0, 0);
+            document.getElementById('crearFechaReal').value = formatearISO(manana);
+
+            flatpickr(crearInput, {
+                locale: "es",
+                enableTime: true,
+                time_24hr: true,
+                minuteIncrement: 15,
+                dateFormat: "d/m/Y H:i",
+                defaultDate: manana,
+                minDate: "today",
+                onChange: function (selectedDates) {
+                    if (selectedDates.length > 0) {
+                        document.getElementById('crearFechaReal').value = formatearISO(selectedDates[0]);
+                    }
+                }
+            });
+        }
+
+        // Calendario para Reprogramar Cita
+        let editPickerInstance = null;
+        const editInput = document.getElementById('editFechaPicker');
+        if (editInput) {
+            editPickerInstance = flatpickr(editInput, {
+                locale: "es",
+                enableTime: true,
+                time_24hr: true,
+                minuteIncrement: 15,
+                dateFormat: "d/m/Y H:i",
+                onChange: function (selectedDates) {
+                    if (selectedDates.length > 0) {
+                        document.getElementById('editCitaFecha').value = formatearISO(selectedDates[0]);
+                    }
+                }
+            });
+        }
+
+        const modalEditar = document.getElementById('modalEditarCita');
+        modalEditar?.addEventListener('show.bs.modal', event => {
+            const btn = event.relatedTarget;
+            const fechaIso = btn.getAttribute('data-fecha');
+            document.getElementById('editCitaId').value = btn.getAttribute('data-id');
+            document.getElementById('editCitaFecha').value = fechaIso;
+            document.getElementById('editCitaMotivo').value = btn.getAttribute('data-motivo');
+            if (editPickerInstance && fechaIso) {
+                editPickerInstance.setDate(fechaIso, true, "Y-m-d\\TH:i");
+            }
+        });
+
+        const modalCancelar = document.getElementById('modalCancelarCita');
+        modalCancelar?.addEventListener('show.bs.modal', event => {
+            const btn = event.relatedTarget;
+            document.getElementById('cancelCitaId').value = btn.getAttribute('data-id');
+            document.getElementById('cancelPacienteNombre').textContent = btn.getAttribute('data-paciente');
+        });
+    </script>
+}

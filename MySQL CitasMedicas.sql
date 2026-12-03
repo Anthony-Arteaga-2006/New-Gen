@@ -29,7 +29,7 @@ CREATE TABLE `citas` (
     `MedicoId` INT NOT NULL,
     `FechaHora` DATETIME(6) NOT NULL,
     `Motivo` TEXT NOT NULL,
-    `Estado` ENUM('Activa', 'Cancelada') NOT NULL DEFAULT 'Activa',
+    `Estado` ENUM('Activa', 'Cancelada', 'Realizada') NOT NULL DEFAULT 'Activa';
     `FechaCancelacion` DATETIME(6) NULL,
     `MotivoCancelacion` TEXT NULL,
     PRIMARY KEY (`Id`),
@@ -49,31 +49,21 @@ CREATE TABLE `Historial` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 5. Triggers para Auditoría Automática en Historial
-CREATE TRIGGER `trg_cita_insertada`
-AFTER INSERT ON `citas`
-FOR EACH ROW
-BEGIN
-    INSERT INTO `Historial` (`CitaId`, `Accion`, `Detalle`, `FechaRegistro`)
-    VALUES (
-        NEW.Id,
-        IF(NEW.Estado = 'Cancelada', 'Cancelada', 'Creada'),
-        IF(NEW.Estado = 'Cancelada',
-           CONCAT('Cita registrada como cancelada. Motivo: ', IFNULL(NEW.MotivoCancelacion, 'Sin especificar')),
-           CONCAT('Cita agendada para: ', NEW.Motivo)),
-        NOW(6)
-    );
-END;
-
-CREATE TRIGGER `trg_cita_actualizada`
-AFTER UPDATE ON `citas`
-FOR EACH ROW
-BEGIN
+CREATE DEFINER="avnadmin"@"%" TRIGGER "trg_cita_actualizada" AFTER UPDATE ON "citas" FOR EACH ROW BEGIN
     IF OLD.Estado = 'Activa' AND NEW.Estado = 'Cancelada' THEN
         INSERT INTO `Historial` (`CitaId`, `Accion`, `Detalle`, `FechaRegistro`)
         VALUES (
             NEW.Id,
             'Cancelada',
             CONCAT('Cita cancelada. Motivo: ', IFNULL(NEW.MotivoCancelacion, 'Sin especificar')),
+            NOW(6)
+        );
+    ELSEIF OLD.Estado = 'Activa' AND NEW.Estado = 'Realizada' THEN
+        INSERT INTO `Historial` (`CitaId`, `Accion`, `Detalle`, `FechaRegistro`)
+        VALUES (
+            NEW.Id,
+            'Realizada',
+            CONCAT('Cita cumplida y marcada como realizada. Motivo: ', NEW.Motivo),
             NOW(6)
         );
     ELSE
@@ -85,8 +75,7 @@ BEGIN
             NOW(6)
         );
     END IF;
-END;
-
+END
 -- 6. Procedimiento Almacenado para Cancelar Cita
 CREATE PROCEDURE `sp_CancelarCita`(
     IN p_CitaId INT,

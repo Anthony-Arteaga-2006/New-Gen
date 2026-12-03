@@ -1,47 +1,109 @@
 @{
-    ViewData["Title"] = "Iniciar Sesión";
+    ViewData["Title"] = "Acceso al Sistema";
 }
 
-<div class="row justify-content-center mt-5">
-    <div class="col-md-5">
-        <div class="card shadow border-0">
-            <div class="card-body p-4">
-                <h3 class="text-center text-primary fw-bold mb-3">🏥 Acceso al Sistema</h3>
-                <p class="text-center text-muted small mb-4">Ingrese su usuario o número de CI</p>
+<style>
+    /* Permite ver el fondo animado detrás del layout de Bootstrap */
+    html, body, main, .container {
+        background-color: transparent !important;
+    }
 
-                @if (TempData["SuccessMessage"] != null)
-                {
-                    <div class="alert alert-success py-2 small text-center">@TempData["SuccessMessage"]</div>
-                }
+    /* Fondo holográfico fijo a pantalla completa */
+    .fondo-holografico {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        border: none;
+        z-index: -1;
+        pointer-events: none;
+    }
 
-                @if (ViewBag.Error != null)
-                {
-                    <div class="alert alert-danger py-2">@ViewBag.Error</div>
-                }
+    /* Hace transparente el fondo del contenedor de login */
+    .cm-auth-bg {
+        background: transparent !important;
+    }
 
-                <form asp-controller="Auth" asp-action="Login" method="post">
-                    <div class="mb-3">
-                        <label class="form-label">Usuario / CI</label>
-                        <input type="text" name="username" class="form-control" placeholder="Ej: anto o su usuario" required />
+    /* Efecto cristal translúcido en la tarjeta para que resalte el fondo sin perder lectura */
+    .cm-auth-card {
+        backdrop-filter: blur(8px);
+        background-color: rgba(255, 255, 255, 0.88) !important;
+    }
+</style>
+
+<!-- Fondo animado servido desde wwwroot -->
+<iframe class="fondo-holografico" src="~/Doctor médico holográfico animado.html" title="Fondo médico animado"></iframe>
+
+<div class="cm-auth-bg">
+    <div class="cm-auth-card">
+        <!-- PANEL IZQUIERDO AZUL -->
+        <div class="cm-auth-left">
+            <div>
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="cm-brand-icon m-0"><i class="bi bi-heart-pulse-fill text-white"></i></div>
+                    <div>
+                        <h4 class="fw-bold mb-0">CitasMedicas</h4>
+                        <small class="text-white-50">Tu salud, nuestra prioridad</small>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Contraseña</label>
-                        <input type="password" name="password" class="form-control" placeholder="••••••••" required />
-                    </div>
-                    <button type="submit" class="btn btn-primary w-100">Ingresar</button>
-                </form>
-
-                <div class="text-center mt-3 small">
-                    ¿No tienes una cuenta? <a asp-controller="Auth" asp-action="Register" class="text-decoration-none fw-semibold">Crear Cuenta</a>
                 </div>
 
-                <hr class="my-3" />
-                <div class="small text-muted">
-                    <strong>Accesos de prueba:</strong><br />
-                    - Admin: <code>anto</code> / <code>2006</code><br />
-                    - Médico: <code>dr_carlos</code> / <code>med2026</code><br />
-                    - Paciente: <code>pac_ana</code> / <code>pac2026</code>
+                <h2 class="fw-bold display-6 mb-3">Bienvenido al Sistema de Citas Médicas</h2>
+                <p class="text-white-75 mb-4">Agenda y gestiona tus citas médicas de manera fácil, rápida y segura.</p>
+            </div>
+
+            <div>
+                <div class="cm-auth-feature"><i class="bi bi-calendar-check"></i> Agenda tus citas</div>
+                <div class="cm-auth-feature"><i class="bi bi-shield-check"></i> Acceso seguro por rol</div>
+                <div class="cm-auth-feature"><i class="bi bi-clock-history"></i> Atención eficiente</div>
+            </div>
+        </div>
+
+        <!-- PANEL DERECHO FORMULARIO -->
+        <div class="cm-auth-right d-flex flex-column justify-content-center">
+            <div class="text-center mb-4">
+                <div class="mx-auto mb-2 rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center" style="width:64px;height:64px;font-size:1.8rem;">
+                    <i class="bi bi-person-check-fill"></i>
                 </div>
+                <h3 class="fw-bold mb-1">Acceso al <span class="text-primary">Sistema</span></h3>
+                <p class="text-muted small">Ingresa tu usuario o número de CI</p>
+            </div>
+
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success py-2 small text-center">@TempData["SuccessMessage"]</div>
+            }
+
+            @if (ViewBag.Error != null)
+            {
+                <div class="alert alert-danger py-2 small text-center">@ViewBag.Error</div>
+            }
+
+            <form asp-controller="Auth" asp-action="Login" method="post">
+                <div class="mb-3">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0 text-primary"><i class="bi bi-person-fill"></i></span>
+                        <input type="text" name="username" class="form-control bg-light border-start-0" placeholder="Usuario / CI" required />
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0 text-primary"><i class="bi bi-lock-fill"></i></span>
+                        <input type="password" name="password" class="form-control bg-light border-start-0 border-end-0" placeholder="Contraseña" required />
+                        <button type="button" class="btn bg-light border border-start-0 text-muted cm-toggle-password">
+                            <i class="bi bi-eye-slash"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn cm-btn-grad w-100 mt-2">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Iniciar Sesión
+                </button>
+            </form>
+
+            <div class="text-center mt-4 small">
+                ¿No tienes una cuenta? <a asp-controller="Auth" asp-action="Register" class="text-primary fw-semibold text-decoration-none">Crear Cuenta</a>
             </div>
         </div>
     </div>

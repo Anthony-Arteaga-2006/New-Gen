@@ -5,7 +5,8 @@ namespace CitasMedicas.Models
     public enum EstadoCita
     {
         Activa,
-        Cancelada
+        Cancelada,
+        Realizada
     }
 
     public class Cita
