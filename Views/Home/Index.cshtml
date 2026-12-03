@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewData["Title"] = "Inicio";
     int totalPacientes = ViewBag.TotalPacientes ?? 0;
     int totalMedicos = ViewBag.TotalMedicos ?? 0;
@@ -78,25 +78,107 @@
 }
 else
 {
-    <!-- BANNER DE BIENVENIDA ESTILO SAAS -->
-    <div class="cm-hero mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
-        <div class="d-flex align-items-center gap-3">
-            <div class="fs-1" style="line-height: 1;">👋</div>
-            <div>
-                <div class="cm-hero-eyebrow">Bienvenido al Sistema de</div>
-                <h1 class="cm-hero-title mb-1">Citas Médicas</h1>
-                <p class="text-muted mb-0 small">Gestiona tu clínica de manera fácil, rápida y segura.</p>
+    <style>
+        .hm-hero {
+            background: linear-gradient(120deg, #f4f8ff 0%, #dde8ff 100%);
+            border-radius: 20px;
+            padding: 2.5rem;
+            overflow: hidden;
+        }
+        .hm-hero h1 { font-weight: 800; color: #0b1738; line-height: 1.1; }
+        .hm-hero h1 span { color: #1d5cff; }
+        .hm-art { font-size: 7rem; text-align: center; }
+        .hm-art .cal {
+            display: inline-block; background: #fff; border-radius: 20px;
+            padding: .8rem 1.3rem; font-size: 4.5rem; color: #d9283f;
+            box-shadow: 0 16px 40px rgba(29,92,255,.25);
+        }
+        .hm-card {
+            background: #fff; border-radius: 16px; padding: 1.2rem; height: 100%;
+            box-shadow: 0 8px 24px rgba(20,40,100,.08);
+            display: flex; gap: 1rem; align-items: flex-start;
+        }
+        .hm-ico {
+            flex: 0 0 60px; height: 60px; border-radius: 50%;
+            display: grid; place-items: center; font-size: 1.8rem;
+        }
+        .hm-blue .hm-ico   { background: #dcebff; color: #1d5cff; }
+        .hm-purple .hm-ico { background: #ebe3ff; color: #6b4fd8; }
+        .hm-green .hm-ico  { background: #d9f5e8; color: #12a36b; }
+        .hm-orange .hm-ico { background: #ffe9cf; color: #f08a1c; }
+    </style>
+
+    <!-- HERO (según el diseño de la imagen) -->
+    <section class="hm-hero mb-4">
+        <div class="row align-items-center">
+            <div class="col-lg-7">
+                <h1 class="display-5 mb-3">Bienvenido al Sistema de <span>Citas Médicas</span></h1>
+                <p class="text-secondary mb-4">Gestiona de forma fácil y segura tus citas médicas, pacientes y médicos en un solo lugar.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a asp-controller="Citas" asp-action="Index" class="btn btn-primary rounded-pill px-4">
+                        <i class="bi bi-calendar-check me-1"></i> Comenzar Ahora <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                    <a asp-controller="Home" asp-action="Privacy" class="btn btn-outline-primary rounded-pill px-4 bg-white">
+                        <i class="bi bi-shield-fill-check me-1"></i> Más Información
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-5 d-none d-lg-block hm-art">
+                <span class="cal"><i class="bi bi-calendar2-plus-fill"></i></span>
+            </div>
+        </div>
+    </section>
+
+    <!-- TARJETAS DE ACCESO POR ROL -->
+    <div class="row g-3 mb-4">
+        @if (User.IsInRole("Admin"))
+        {
+            <div class="col-md-6 col-xl-3">
+                <div class="hm-card hm-blue">
+                    <div class="hm-ico"><i class="bi bi-person-badge-fill"></i></div>
+                    <div>
+                        <h5 class="fw-bold mb-1">Médicos</h5>
+                        <p class="small text-muted mb-2">Administra el personal médico y especialidades.</p>
+                        <a asp-controller="Medicos" asp-action="Index" class="btn btn-sm btn-outline-primary">Ir a Médicos <i class="bi bi-arrow-right"></i></a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <div class="hm-card hm-purple">
+                    <div class="hm-ico"><i class="bi bi-people-fill"></i></div>
+                    <div>
+                        <h5 class="fw-bold mb-1">Pacientes</h5>
+                        <p class="small text-muted mb-2">Registro e historial de pacientes.</p>
+                        <a asp-controller="Pacientes" asp-action="Index" class="btn btn-sm btn-outline-primary">Ir a Pacientes <i class="bi bi-arrow-right"></i></a>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <div class="@(User.IsInRole("Admin") ? "col-md-6 col-xl-3" : "col-12")">
+            <div class="hm-card hm-green">
+                <div class="hm-ico"><i class="bi bi-calendar3"></i></div>
+                <div>
+                    <h5 class="fw-bold mb-1">Gestión de Citas</h5>
+                    <p class="small text-muted mb-2">Agenda de citas activas, cancelaciones e historial.</p>
+                    <a asp-controller="Citas" asp-action="Index" class="btn btn-sm btn-outline-success">Ir a Citas <i class="bi bi-arrow-right"></i></a>
+                </div>
             </div>
         </div>
 
-        <div class="d-flex align-items-center gap-3">
-            <div class="cm-hero-badge-icon d-none d-lg-flex">
-                <i class="bi bi-heart-pulse-fill"></i>
+        @if (User.IsInRole("Admin"))
+        {
+            <div class="col-md-6 col-xl-3">
+                <div class="hm-card hm-orange">
+                    <div class="hm-ico"><i class="bi bi-graph-up-arrow"></i></div>
+                    <div>
+                        <h5 class="fw-bold mb-1">Estadísticas</h5>
+                        <p class="small text-muted mb-2">Reportes de demanda, pacientes recurrentes y cancelaciones.</p>
+                        <a asp-controller="Estadisticas" asp-action="Index" class="btn btn-sm btn-outline-warning">Ver Estadísticas <i class="bi bi-arrow-right"></i></a>
+                    </div>
+                </div>
             </div>
-            <a asp-controller="Citas" asp-action="Index" class="btn cm-btn-grad px-4 py-2">
-                <i class="bi bi-plus-circle me-1"></i> Gestionar Citas
-            </a>
-        </div>
+        }
     </div>
 
     <!-- FILA 1: TARJETAS KPI DEGRADADAS -->
@@ -163,59 +245,7 @@ else
         </div>
     </div>
 
-    <!-- FILA 3: ACCESOS DIRECTOS POR ROL -->
-    <div class="row g-3 mb-4">
-        @if (User.IsInRole("Admin"))
-        {
-            <div class="col-md-3">
-                <div class="cm-card-clean p-3 h-100 d-flex flex-column justify-content-between">
-                    <div>
-                        <div class="fs-3 text-primary mb-2"><i class="bi bi-person-badge-fill"></i></div>
-                        <h6 class="fw-bold mb-1">Médicos</h6>
-                        <p class="text-muted small mb-3">Administra el personal médico y especialidades.</p>
-                    </div>
-                    <a asp-controller="Medicos" asp-action="Index" class="btn btn-outline-primary btn-sm w-100">Ir a Médicos</a>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="cm-card-clean p-3 h-100 d-flex flex-column justify-content-between">
-                    <div>
-                        <div class="fs-3 text-primary mb-2"><i class="bi bi-people-fill"></i></div>
-                        <h6 class="fw-bold mb-1">Pacientes</h6>
-                        <p class="text-muted small mb-3">Registro e historial de pacientes.</p>
-                    </div>
-                    <a asp-controller="Pacientes" asp-action="Index" class="btn btn-outline-primary btn-sm w-100">Ir a Pacientes</a>
-                </div>
-            </div>
-        }
-
-        <div class="@(User.IsInRole("Admin") ? "col-md-3" : "col-md-12")">
-            <div class="cm-card-clean p-3 h-100 d-flex flex-column justify-content-between">
-                <div>
-                    <div class="fs-3 text-primary mb-2"><i class="bi bi-calendar2-check-fill"></i></div>
-                    <h6 class="fw-bold mb-1">Gestión de Citas</h6>
-                    <p class="text-muted small mb-3">Agenda de citas activas, cancelaciones e historial.</p>
-                </div>
-                <a asp-controller="Citas" asp-action="Index" class="btn btn-outline-primary btn-sm w-100">Ir a Citas</a>
-            </div>
-        </div>
-
-        @if (User.IsInRole("Admin"))
-        {
-            <div class="col-md-3">
-                <div class="cm-card-clean p-3 h-100 d-flex flex-column justify-content-between">
-                    <div>
-                        <div class="fs-3 text-primary mb-2"><i class="bi bi-bar-chart-line-fill"></i></div>
-                        <h6 class="fw-bold mb-1">Estadísticas</h6>
-                        <p class="text-muted small mb-3">Reportes de demanda, pacientes recurrentes y cancelaciones.</p>
-                    </div>
-                    <a asp-controller="Estadisticas" asp-action="Index" class="btn btn-outline-primary btn-sm w-100">Ver Estadísticas</a>
-                </div>
-            </div>
-        }
-    </div>
-
-    <!-- FILA 4: GRÁFICO DE ACTIVIDAD -->
+    <!-- FILA 3: GRÁFICO DE ACTIVIDAD -->
     <div class="cm-card-clean p-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h6 class="fw-bold mb-0"><i class="bi bi-activity text-primary me-2"></i>Citas realizadas en los últimos días</h6>
