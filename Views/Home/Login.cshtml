@@ -20,16 +20,28 @@
         pointer-events: none;
     }
 
-    /* Hace transparente el fondo del contenedor de login */
     .cm-auth-bg {
         background: transparent !important;
     }
 
-    /* Efecto cristal translúcido en la tarjeta para que resalte el fondo sin perder lectura */
+    /* Efecto cristal translúcido en la tarjeta */
     .cm-auth-card {
         backdrop-filter: blur(8px);
         background-color: rgba(255, 255, 255, 0.88) !important;
     }
+
+    /* Accesos de prueba */
+    .cm-test-chip {
+        cursor: pointer;
+        font-size: .72rem;
+        font-weight: 600;
+        padding: .3rem .7rem;
+        border-radius: 8px;
+        border: 0;
+    }
+    .cm-test-chip.admin { background: #dbe8ff; color: #1648b8; }
+    .cm-test-chip.medico { background: #d9f5e8; color: #0d7a50; }
+    .cm-test-chip.paciente { background: #ebe3ff; color: #5a3fc0; }
 </style>
 
 <!-- Fondo animado servido desde wwwroot -->
@@ -42,20 +54,17 @@
             <div>
                 <div class="d-flex align-items-center gap-3 mb-4">
                     <div class="cm-brand-icon m-0"><i class="bi bi-heart-pulse-fill text-white"></i></div>
-                    <div>
-                        <h4 class="fw-bold mb-0">CitasMedicas</h4>
-                        <small class="text-white-50">Tu salud, nuestra prioridad</small>
-                    </div>
+                    <h4 class="fw-bold mb-0">CitasMedicas</h4>
                 </div>
 
-                <h2 class="fw-bold display-6 mb-3">Bienvenido al Sistema de Citas Médicas</h2>
-                <p class="text-white-75 mb-4">Agenda y gestiona tus citas médicas de manera fácil, rápida y segura.</p>
+                <h2 class="fw-bold display-6 mb-3">Tu salud, nuestra prioridad</h2>
+                <p class="text-white-75 mb-4">Accede al sistema y gestiona tus citas médicas de manera rápida y segura.</p>
             </div>
 
             <div>
-                <div class="cm-auth-feature"><i class="bi bi-calendar-check"></i> Agenda tus citas</div>
-                <div class="cm-auth-feature"><i class="bi bi-shield-check"></i> Acceso seguro por rol</div>
-                <div class="cm-auth-feature"><i class="bi bi-clock-history"></i> Atención eficiente</div>
+                <div class="cm-auth-feature"><i class="bi bi-check-circle-fill"></i> Acceso seguro</div>
+                <div class="cm-auth-feature"><i class="bi bi-check-circle-fill"></i> Interfaz intuitiva</div>
+                <div class="cm-auth-feature"><i class="bi bi-check-circle-fill"></i> Gestión eficiente</div>
             </div>
         </div>
 
@@ -63,7 +72,7 @@
         <div class="cm-auth-right d-flex flex-column justify-content-center">
             <div class="text-center mb-4">
                 <div class="mx-auto mb-2 rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center" style="width:64px;height:64px;font-size:1.8rem;">
-                    <i class="bi bi-person-check-fill"></i>
+                    <i class="bi bi-calendar2-plus-fill"></i>
                 </div>
                 <h3 class="fw-bold mb-1">Acceso al <span class="text-primary">Sistema</span></h3>
                 <p class="text-muted small">Ingresa tu usuario o número de CI</p>
@@ -83,14 +92,14 @@
                 <div class="mb-3">
                     <div class="input-group">
                         <span class="input-group-text bg-light border-end-0 text-primary"><i class="bi bi-person-fill"></i></span>
-                        <input type="text" name="username" class="form-control bg-light border-start-0" placeholder="Usuario / CI" required />
+                        <input type="text" id="username" name="username" class="form-control bg-light border-start-0" placeholder="Usuario / CI" required />
                     </div>
                 </div>
 
                 <div class="mb-3">
                     <div class="input-group">
                         <span class="input-group-text bg-light border-end-0 text-primary"><i class="bi bi-lock-fill"></i></span>
-                        <input type="password" name="password" class="form-control bg-light border-start-0 border-end-0" placeholder="Contraseña" required />
+                        <input type="password" id="password" name="password" class="form-control bg-light border-start-0 border-end-0" placeholder="Contraseña" required />
                         <button type="button" class="btn bg-light border border-start-0 text-muted cm-toggle-password">
                             <i class="bi bi-eye-slash"></i>
                         </button>
@@ -98,13 +107,32 @@
                 </div>
 
                 <button type="submit" class="btn cm-btn-grad w-100 mt-2">
-                    <i class="bi bi-box-arrow-in-right me-1"></i> Iniciar Sesión
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Ingresar
                 </button>
             </form>
 
             <div class="text-center mt-4 small">
                 ¿No tienes una cuenta? <a asp-controller="Auth" asp-action="Register" class="text-primary fw-semibold text-decoration-none">Crear Cuenta</a>
             </div>
+
+            <!-- Accesos de prueba (quitar en la entrega final si se desea) -->
+            <div class="text-center mt-3 pt-3 border-top small fw-semibold">
+                Accesos de prueba:
+                <div class="d-flex flex-wrap gap-2 justify-content-center mt-2">
+                    <button type="button" class="cm-test-chip admin" data-u="into" data-p="2006">Admin: into / 2006</button>
+                    <button type="button" class="cm-test-chip medico" data-u="dr_carlos" data-p="med2026">Médico: dr_carlos / med2026</button>
+                    <button type="button" class="cm-test-chip paciente" data-u="pac_ana" data-p="pac2026">Paciente: pac_ana / pac2026</button>
+                </div>
+            </div>
         </div>
     </div>
 </div>
+
+<script>
+    document.querySelectorAll('.cm-test-chip').forEach(function (b) {
+        b.addEventListener('click', function () {
+            document.getElementById('username').value = b.dataset.u;
+            document.getElementById('password').value = b.dataset.p;
+        });
+    });
+</script>
