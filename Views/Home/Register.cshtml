@@ -2,6 +2,38 @@
     ViewData["Title"] = "Crear Cuenta";
 }
 
+<style>
+    /* Permite ver el fondo animado detrás del layout de Bootstrap */
+    html, body, main, .container {
+        background-color: transparent !important;
+    }
+
+    /* Fondo holográfico fijo a pantalla completa */
+    .fondo-holografico {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        border: none;
+        z-index: -1;
+        pointer-events: none;
+    }
+
+    .cm-auth-bg {
+        background: transparent !important;
+    }
+
+    /* Efecto cristal translúcido en la tarjeta */
+    .cm-auth-card {
+        backdrop-filter: blur(8px);
+        background-color: rgba(255, 255, 255, 0.88) !important;
+    }
+</style>
+
+<!-- Fondo animado servido desde wwwroot -->
+<iframe class="fondo-holografico" src="~/Doctor médico holográfico animado.html" title="Fondo médico animado"></iframe>
+
 <div class="cm-auth-bg">
     <div class="cm-auth-card">
         <!-- PANEL IZQUIERDO AZUL -->

@@ -12,6 +12,7 @@ namespace CitasMedicas.Data
         public DbSet<Cita> Citas { get; set; }
         public DbSet<Historial> Historial { get; set; }
         public DbSet<Usuario> Usuarios { get; set; }
+        public DbSet<Rol> Roles { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -27,6 +28,7 @@ namespace CitasMedicas.Data
 
             modelBuilder.Entity<Historial>().ToTable("Historial");
             modelBuilder.Entity<Usuario>().ToTable("Usuarios");
+            modelBuilder.Entity<Rol>().ToTable("Rol");
         }
     }
 }

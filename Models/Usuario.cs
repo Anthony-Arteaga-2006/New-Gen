@@ -15,7 +15,10 @@ namespace CitasMedicas.Models
         public string PasswordHash { get; set; } = string.Empty;
 
         [Required]
-        public string Rol { get; set; } = "Paciente"; // Admin, Medico, Paciente
+        public int RolId { get; set; } = 3; // 1: Admin, 2: Medico, 3: Paciente
+
+        [ForeignKey("RolId")]
+        public Rol? Rol { get; set; }
 
         public int? MedicoId { get; set; }
         public Medico? Medico { get; set; }

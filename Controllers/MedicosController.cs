@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using CitasMedicas.Data;
@@ -5,6 +6,7 @@ using CitasMedicas.Models;
 
 namespace CitasMedicas.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class MedicosController : Controller
     {
         private readonly ApplicationDbContext _context;

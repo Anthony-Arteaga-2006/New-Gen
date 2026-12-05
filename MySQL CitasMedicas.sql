@@ -1,5 +1,5 @@
 -- ============================================================================
--- BASE DE DATOS: CITAS MÉDICAS (ESTRUCTURA, TRIGGERS, PROCEDIMIENTOS Y DATOS)
+-- BASE DE DATOS: CITAS MÉDICAS (ESTRUCTURA NORMALIZADA 3FN, TRIGGERS Y DATOS)
 -- ============================================================================
 
 -- 1. Tabla Médicos
@@ -52,22 +52,32 @@ CREATE TABLE `Historial` (
     CONSTRAINT `FK_Historial_citas` FOREIGN KEY (`CitaId`) REFERENCES `citas` (`Id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 5. Tabla Usuarios (Login y Roles)
+-- 5. Tabla Rol (Catálogo de Perfiles - 3FN)
+CREATE TABLE `Rol` (
+    `Id` INT NOT NULL AUTO_INCREMENT,
+    `Nombre` VARCHAR(50) NOT NULL,
+    `Descripcion` VARCHAR(200) NULL,
+    PRIMARY KEY (`Id`),
+    UNIQUE KEY `UQ_Rol_Nombre` (`Nombre`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 6. Tabla Usuarios (Login y Relación con Rol)
 CREATE TABLE `Usuarios` (
     `Id` INT NOT NULL AUTO_INCREMENT,
     `Username` VARCHAR(50) NOT NULL,
     `PasswordHash` VARCHAR(255) NOT NULL,
-    `Rol` ENUM('Admin', 'Medico', 'Paciente') NOT NULL,
+    `RolId` INT NOT NULL,
     `MedicoId` INT NULL,
     `PacienteId` INT NULL,
     `Activo` TINYINT(1) NOT NULL DEFAULT 1,
     PRIMARY KEY (`Id`),
     UNIQUE KEY `UQ_Usuarios_Username` (`Username`),
+    CONSTRAINT `FK_Usuarios_Rol` FOREIGN KEY (`RolId`) REFERENCES `Rol` (`Id`) ON DELETE RESTRICT,
     CONSTRAINT `FK_Usuarios_Medicos` FOREIGN KEY (`MedicoId`) REFERENCES `Medicos` (`Id`) ON DELETE CASCADE,
     CONSTRAINT `FK_Usuarios_Pacientes` FOREIGN KEY (`PacienteId`) REFERENCES `Pacientes` (`Id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 6. Triggers y Procedimientos Almacenados
+-- 7. Triggers y Procedimientos Almacenados
 DELIMITER //
 
 CREATE TRIGGER `trg_cita_actualizada` AFTER UPDATE ON `citas`
@@ -114,7 +124,13 @@ END //
 
 DELIMITER ;
 
--- 7. Inserción de Médicos (15 registros)
+-- 8. Inserción de Roles (3 registros)
+INSERT INTO `Rol` (`Id`, `Nombre`, `Descripcion`) VALUES
+(1, 'Admin', 'Administrador general con acceso total a médicos, pacientes, citas y reportes.'),
+(2, 'Medico', 'Profesional de salud con acceso a su agenda de consultas y atención.'),
+(3, 'Paciente', 'Usuario final habilitado para agendar, consultar y cancelar sus propias citas.');
+
+-- 9. Inserción de Médicos (15 registros)
 INSERT INTO `Medicos` (`Nombres`, `Apellidos`, `CI`, `Especialidad`, `Telefono`) VALUES
 ('Carlos', 'Mendoza', '4512389', 'Cardiología', '70145892'),
 ('Elena', 'Ríos', '5123490', 'Pediatría', '71236985'),
@@ -132,7 +148,7 @@ INSERT INTO `Medicos` (`Nombres`, `Apellidos`, `CI`, `Especialidad`, `Telefono`)
 ('Valeria', 'Paredes', '6241890', 'Ginecología', '78541236'),
 ('Javier', 'Rojas', '4982134', 'Neurología', '70125489');
 
--- 8. Inserción de Pacientes (16 registros)
+-- 10. Inserción de Pacientes (16 registros)
 INSERT INTO `Pacientes` (`Nombres`, `Apellidos`, `CI`, `Telefono`, `Direccion`) VALUES
 ('María Fernanda', 'López', '8451236', '71548921', 'Av. Arce #2140, Sopocachi'),
 ('Jorge Luis', 'Quispe', '7912345', '72014589', 'Calle Comercio #845, Centro'),
@@ -151,7 +167,7 @@ INSERT INTO `Pacientes` (`Nombres`, `Apellidos`, `CI`, `Telefono`, `Direccion`) 
 ('Sebastián', 'Mamani', '10689012', '75678901', 'Zona Miraflores, Av. Busch'),
 ('Valentina', 'Flores', '10945678', '76789012', 'Obrajes, Calle 14');
 
--- 9. Inserción de Citas Activas
+-- 11. Inserción de Citas Activas
 INSERT INTO `citas` (`PacienteId`, `MedicoId`, `FechaHora`, `Motivo`, `Estado`) VALUES
 (1,  1,  '2026-11-15 08:30:00', 'Control de presión arterial', 'Activa'),
 (2,  2,  '2026-11-15 09:30:00', 'Chequeo pediátrico general', 'Activa'),
@@ -169,7 +185,7 @@ INSERT INTO `citas` (`PacienteId`, `MedicoId`, `FechaHora`, `Motivo`, `Estado`) 
 (5,  4,  '2026-12-08 15:30:00', 'Revisión de tratamiento cutáneo', 'Activa'),
 (6,  1,  '2026-12-09 16:00:00', 'Consulta por esguince de tobillo', 'Activa');
 
--- 10. Inserción de Citas Realizadas
+-- 12. Inserción de Citas Realizadas
 INSERT INTO `citas` (`PacienteId`, `MedicoId`, `FechaHora`, `Motivo`, `Estado`) VALUES
 (1, 1, '2026-11-20 09:00:00', 'Control traumatológico de rodilla', 'Realizada'),
 (1, 1, '2026-11-25 10:30:00', 'Evaluación de resonancia', 'Realizada'),
@@ -180,7 +196,7 @@ INSERT INTO `citas` (`PacienteId`, `MedicoId`, `FechaHora`, `Motivo`, `Estado`) 
 (5, 2, '2026-12-02 16:00:00', 'Electrocardiograma de rutina', 'Realizada'),
 (6, 5, '2026-12-02 17:30:00', 'Control prenatal mensual', 'Realizada');
 
--- 11. Inserción de Citas Canceladas
+-- 13. Inserción de Citas Canceladas
 INSERT INTO `citas` (`PacienteId`, `MedicoId`, `FechaHora`, `Motivo`, `Estado`, `FechaCancelacion`, `MotivoCancelacion`) VALUES
 (1,  2,  '2026-11-01 09:00:00', 'Consulta cardiológica', 'Cancelada', '2026-10-31 17:20:00', 'El paciente reprogramó por viaje'),
 (2,  3,  '2026-11-02 10:30:00', 'Control general',       'Cancelada', '2026-11-02 08:10:00', 'Inconveniente laboral de última hora'),
@@ -198,7 +214,7 @@ INSERT INTO `citas` (`PacienteId`, `MedicoId`, `FechaHora`, `Motivo`, `Estado`, 
 (5,  5,  '2026-11-27 09:00:00', 'Ecografía de control',  'Cancelada', '2026-11-26 19:00:00', 'Viaje imprevisto'),
 (6,  1,  '2026-12-01 11:00:00', 'Terapia física',        'Cancelada', '2026-12-01 07:45:00', 'Problemas de transporte');
 
--- 12. Sincronización inicial del Historial de Movimientos
+-- 14. Sincronización inicial del Historial de Movimientos
 INSERT INTO `Historial` (`CitaId`, `Accion`, `Detalle`, `FechaRegistro`)
 SELECT `Id`, 'Realizada', CONCAT('Cita realizada: ', `Motivo`), `FechaHora`
 FROM `citas`
@@ -209,8 +225,8 @@ SELECT `Id`, 'Cancelada', CONCAT('Cancelada: ', COALESCE(`MotivoCancelacion`, 'S
 FROM `citas`
 WHERE `Estado` = 'Cancelada';
 
--- 13. Usuarios del Sistema (Login)
-INSERT INTO `Usuarios` (`Username`, `PasswordHash`, `Rol`, `MedicoId`, `PacienteId`) VALUES
-('anto', '2006', 'Admin', NULL, NULL),
-('dr_carlos', 'med2026', 'Medico', 1, NULL),
-('pac_ana', 'pac2026', 'Paciente', NULL, 1);
+-- 15. Usuarios del Sistema (Login con RolId: 1=Admin, 2=Medico, 3=Paciente)
+INSERT INTO `Usuarios` (`Username`, `PasswordHash`, `RolId`, `MedicoId`, `PacienteId`) VALUES
+('anto', '2006', 1, NULL, NULL),
+('dr_carlos', 'med2026', 2, 1, NULL),
+('pac_ana', 'pac2026', 3, NULL, 1);

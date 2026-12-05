@@ -481,3 +481,45 @@ span.flatpickr-weekday {
 .flatpickr-day.today.selected {
     color: #ffffff !important;
 }
+
+.cm-btn-grad {
+    background: linear-gradient(90deg, #1363df 0%, #2b95ff 100%);
+    border: none;
+    color: #fff;
+    font-weight: 600;
+    border-radius: 12px;
+    padding: 0.7rem;
+    transition: all 0.2s ease;
+}
+
+.cm-btn-grad:hover {
+    opacity: 0.94;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(19, 99, 223, 0.28);
+    color: #fff;
+}
+
+.cm-btn-excel {
+    background: linear-gradient(90deg, #0d8a5e 0%, #16b978 100%);
+    border: none;
+    color: #ffffff !important;
+    font-weight: 600;
+    border-radius: 12px;
+    padding: 0.65rem 1.25rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    box-shadow: 0 4px 12px rgba(13, 138, 94, 0.22);
+    transition: all 0.2s ease;
+}
+
+.cm-btn-excel:hover {
+    background: linear-gradient(90deg, #0b754f 0%, #129c64 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(13, 138, 94, 0.34);
+    color: #ffffff !important;
+}
+
+.cm-btn-excel:active {
+    transform: translateY(0);
+}

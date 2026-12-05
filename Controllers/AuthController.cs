@@ -30,17 +30,20 @@ namespace CitasMedicas.Controllers
         public async Task<IActionResult> Login(string username, string password)
         {
             var usuario = await _context.Usuarios
+                .Include(u => u.Rol)
                 .Include(u => u.Medico)
                 .Include(u => u.Paciente)
                 .FirstOrDefaultAsync(u => u.Username == username && u.PasswordHash == password && u.Activo);
 
-            if (usuario == null)
+            if (usuario == null || usuario.Rol == null)
             {
                 ViewBag.Error = "Usuario o contraseña incorrectos.";
                 return View("~/Views/Home/Login.cshtml");
             }
 
-            string nombreMostrar = usuario.Rol switch
+            string rolNombre = usuario.Rol.Nombre;
+
+            string nombreMostrar = rolNombre switch
             {
                 "Medico" => $"Dr(a). {usuario.Medico?.Nombres} {usuario.Medico?.Apellidos} ({usuario.Medico?.Especialidad})",
                 "Paciente" => $"{usuario.Paciente?.Nombres} {usuario.Paciente?.Apellidos}",
@@ -51,7 +54,7 @@ namespace CitasMedicas.Controllers
             {
                 new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
                 new Claim(ClaimTypes.Name, nombreMostrar),
-                new Claim(ClaimTypes.Role, usuario.Rol),
+                new Claim(ClaimTypes.Role, rolNombre),
                 new Claim("MedicoId", usuario.MedicoId?.ToString() ?? ""),
                 new Claim("PacienteId", usuario.PacienteId?.ToString() ?? "")
             };
@@ -86,6 +89,14 @@ namespace CitasMedicas.Controllers
             if (rol != "Paciente" && rol != "Medico")
             {
                 ViewBag.Error = "Rol no permitido. Solo puedes crear cuentas de Paciente o Médico.";
+                return View("~/Views/Home/Register.cshtml");
+            }
+
+            // Buscar el rol en la tabla catálogo Rol
+            var rolEntidad = await _context.Roles.FirstOrDefaultAsync(r => r.Nombre == rol);
+            if (rolEntidad == null)
+            {
+                ViewBag.Error = "El rol seleccionado no existe en el catálogo del sistema.";
                 return View("~/Views/Home/Register.cshtml");
             }
 
@@ -139,7 +150,7 @@ namespace CitasMedicas.Controllers
             {
                 Username = username.Trim(),
                 PasswordHash = password,
-                Rol = rol,
+                RolId = rolEntidad.Id,
                 MedicoId = medicoId,
                 PacienteId = pacienteId,
                 Activo = true
