@@ -13,6 +13,7 @@
 {
     <style>
         html, body, main, .container {
+            background: transparent !important;
             background-color: transparent !important;
         }
         .fondo-holografico {
@@ -22,19 +23,23 @@
             width: 100vw;
             height: 100vh;
             border: none;
-            z-index: -1;
+            z-index: 0;
             pointer-events: none;
         }
         .cm-auth-bg {
+            position: relative;
+            z-index: 1;
             background: transparent !important;
+            background-color: transparent !important;
         }
         .cm-auth-card {
             backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
             background-color: rgba(255, 255, 255, 0.88) !important;
         }
     </style>
 
-    <iframe class="fondo-holografico" src="~/Doctor médico holográfico animado.html" title="Fondo médico animado"></iframe>
+    <iframe class="fondo-holografico" src="~/fondo-holografico.html" title="Fondo médico animado"></iframe>
 
     <!-- VISTA DE INICIO PÚBLICA (SIN SESIÓN) -->
     <div class="cm-auth-bg">
